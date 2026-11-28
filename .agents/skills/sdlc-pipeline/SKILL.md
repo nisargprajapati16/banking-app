@@ -2,13 +2,13 @@
 name: sdlc-pipeline
 description: >-
   Multi-agent SDLC orchestrator skill (BA -> Architect -> Backend & Frontend
-  Developers -> QA). Use when the user asks to build a new application or
-  feature end-to-end using specialized BA, Architect, Developer, and QA agents.
+  Developers -> Code Formatter -> Code Reviewer -> QA). Use when the user asks
+  to build a new application or feature end-to-end using specialized agents.
 ---
 
-# Multi-Agent SDLC Pipeline (BA → Architect → Dev → QA)
+# Multi-Agent SDLC Pipeline (BA → Architect → Dev → Formatter → Review → QA)
 
-Use this orchestration workflow to build any software project from user instructions using specialized subagents with strict handoff gates.
+Use this orchestration workflow to build any software project from user instructions using specialized subagents with strict quality gates.
 
 ## Pipeline Order & Subagent Delegation
 
@@ -27,9 +27,15 @@ Use this orchestration workflow to build any software project from user instruct
 
 4. **Stage 3 — Parallel Developer Agents (`backend-dev-agent` + `frontend-dev-agent`):**
    - Launch **two subagents in parallel** owning disjoint folders (`backend/` and `frontend/`), both coding strictly to `docs/architecture/`.
-   - Wire orchestration (`docker-compose.yml`, `.env.example`) if specified, start the stack, and run developer unit/build checks.
+   - Verify developer unit tests and frontend build/typecheck pass.
 
-5. **Stage 4 — QA Agent (`qa-agent` skill) & Defect Loop:**
+5. **Stage 4 — Code Formatter & Code Reviewer Gates:**
+   - **Step 4A (`code-formatter-agent`):** Run formatting & safe lint fixes across backend and frontend, then re-verify unit tests + build pass cleanly.
+   - **Step 4B (`code-reviewer-agent`):** Run an independent static code & security review against `docs/requirements/` and `docs/architecture/`, outputting `docs/review/code_review.md`.
+   - **Gate:** If `code_review.md` reports `CHANGES_REQUESTED` (`BLOCKING` issues), route fixes back to the relevant Developer agent(s) → re-run Formatter → re-run Reviewer until `APPROVED`.
+
+6. **Stage 5 — Runtime & QA Agent (`qa-agent` skill) + Defect Loop:**
+   - Wire and start the full runtime (e.g., `docker compose up -d --build`).
    - Launch a subagent instructed to follow `qa-agent`, `docs/requirements/`, and `docs/architecture/02-api-contracts.md`.
-   - Execute the independent black-box suite against the live running stack (`http://localhost:<port>`).
-   - If any test reveals a real defect, route it back to fix the app, rebuild/restart the stack, re-run **both** unit and QA suites, and record final observed results in `docs/qa/test_report.md`.
+   - Execute the independent black-box E2E suite against the live running stack (`http://localhost:<port>`).
+   - If any test reveals a real defect, route it back to fix → format/review → rebuild/restart → re-run **both** unit and QA suites, and record final observed results in `docs/qa/test_report.md`.
