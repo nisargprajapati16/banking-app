@@ -1,16 +1,16 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
-from fastapi.testclient import TestClient
-from pydantic import ValidationError
-
 from app.cli import main as cli_main
 from app.core.config import Settings
 from app.db.connection import DatabaseManager
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
 from tests.conftest import register_and_login, seed_and_login_admin
 
 
@@ -155,9 +155,7 @@ def test_login_generic_invalid_credentials_and_audit(
             assert "WrongPassword1" not in row["metadata_json"]
 
 
-def test_me_and_token_validation(
-    client: TestClient, test_settings: Settings
-) -> None:
+def test_me_and_token_validation(client: TestClient, test_settings: Settings) -> None:
     auth = register_and_login(client, full_name="Alice", email="alice@example.com")
 
     me_ok = client.get("/api/v1/auth/me", headers=auth["headers"])
@@ -176,7 +174,7 @@ def test_me_and_token_validation(
     assert bad_resp.json()["error"]["code"] == "INVALID_TOKEN"
 
     # Expired token
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expired_token = jwt.encode(
         {
             "sub": auth["user"]["id"],
@@ -198,15 +196,11 @@ def test_me_and_token_validation(
 def test_logout_revokes_session_and_role_boundaries(
     client: TestClient, db: DatabaseManager
 ) -> None:
-    customer = register_and_login(
-        client, full_name="Alice", email="alice@example.com"
-    )
+    customer = register_and_login(client, full_name="Alice", email="alice@example.com")
     admin = seed_and_login_admin(client, db)
 
     # Customer cannot access admin endpoint
-    cust_admin_resp = client.get(
-        "/api/v1/admin/accounts", headers=customer["headers"]
-    )
+    cust_admin_resp = client.get("/api/v1/admin/accounts", headers=customer["headers"])
     assert cust_admin_resp.status_code == 403
     assert cust_admin_resp.json()["error"]["code"] == "FORBIDDEN"
 
@@ -229,9 +223,7 @@ def test_logout_revokes_session_and_role_boundaries(
     assert after_logout.json()["error"]["code"] == "TOKEN_REVOKED"
 
     # Protected endpoints also reject revoked token
-    accounts_after_logout = client.get(
-        "/api/v1/accounts", headers=customer["headers"]
-    )
+    accounts_after_logout = client.get("/api/v1/accounts", headers=customer["headers"])
     assert accounts_after_logout.status_code == 401
     assert accounts_after_logout.json()["error"]["code"] == "TOKEN_REVOKED"
 

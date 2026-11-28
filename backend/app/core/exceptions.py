@@ -31,7 +31,9 @@ class AppError(Exception):
 
 
 class UnauthenticatedError(AppError):
-    def __init__(self, message: str = "Authentication credentials were not provided.") -> None:
+    def __init__(
+        self, message: str = "Authentication credentials were not provided."
+    ) -> None:
         super().__init__(status_code=401, code="UNAUTHENTICATED", message=message)
 
 
@@ -56,13 +58,17 @@ class TokenRevokedError(AppError):
 
 
 class ForbiddenError(AppError):
-    def __init__(self, message: str = "You do not have permission to perform this action.") -> None:
+    def __init__(
+        self, message: str = "You do not have permission to perform this action."
+    ) -> None:
         super().__init__(status_code=403, code="FORBIDDEN", message=message)
 
 
 class AccountOwnershipRequiredError(AppError):
     def __init__(self, message: str = "You do not own the specified account.") -> None:
-        super().__init__(status_code=403, code="ACCOUNT_OWNERSHIP_REQUIRED", message=message)
+        super().__init__(
+            status_code=403, code="ACCOUNT_OWNERSHIP_REQUIRED", message=message
+        )
 
 
 class AccountNotFoundError(AppError):
@@ -76,17 +82,23 @@ class UserNotFoundError(AppError):
 
 
 class EmailAlreadyExistsError(AppError):
-    def __init__(self, message: str = "An account with this email already exists.") -> None:
+    def __init__(
+        self, message: str = "An account with this email already exists."
+    ) -> None:
         super().__init__(
             status_code=409,
             code="EMAIL_ALREADY_EXISTS",
             message=message,
-            details=[{"field": "email", "reason": "Email address is already registered."}],
+            details=[
+                {"field": "email", "reason": "Email address is already registered."}
+            ],
         )
 
 
 class AccountFrozenError(AppError):
-    def __init__(self, message: str = "Account is frozen and cannot perform balance changes.") -> None:
+    def __init__(
+        self, message: str = "Account is frozen and cannot perform balance changes."
+    ) -> None:
         super().__init__(status_code=409, code="ACCOUNT_FROZEN", message=message)
 
 
@@ -105,7 +117,9 @@ class InsufficientFundsError(AppError):
 
 
 class InvalidAccountStateError(AppError):
-    def __init__(self, message: str = "Account is not in a valid state for this operation.") -> None:
+    def __init__(
+        self, message: str = "Account is not in a valid state for this operation."
+    ) -> None:
         super().__init__(status_code=409, code="INVALID_ACCOUNT_STATE", message=message)
 
 
@@ -152,7 +166,9 @@ class InvalidAmountError(AppError):
 
 
 class InvalidDateRangeError(AppError):
-    def __init__(self, message: str = "start_date must be less than or equal to end_date.") -> None:
+    def __init__(
+        self, message: str = "start_date must be less than or equal to end_date."
+    ) -> None:
         super().__init__(
             status_code=422,
             code="INVALID_DATE_RANGE",
@@ -162,7 +178,9 @@ class InvalidDateRangeError(AppError):
 
 
 class SameAccountTransferError(AppError):
-    def __init__(self, message: str = "Source and destination accounts must be different.") -> None:
+    def __init__(
+        self, message: str = "Source and destination accounts must be different."
+    ) -> None:
         super().__init__(
             status_code=422,
             code="SAME_ACCOUNT_TRANSFER",

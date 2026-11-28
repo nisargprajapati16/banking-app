@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { createAccount } from '../api/accounts';
-import { ApiClientError } from '../api/client';
-import type { Account, AccountType } from '../types/api';
-import { ErrorBanner } from './ErrorBanner';
+import { useState, type FormEvent } from "react";
+import { createAccount } from "../api/accounts";
+import { ApiClientError } from "../api/client";
+import type { Account, AccountType } from "../types/api";
+import { ErrorBanner } from "./ErrorBanner";
 
 interface OpenAccountModalProps {
   isOpen: boolean;
@@ -15,8 +15,8 @@ export function OpenAccountModal({
   onClose,
   onSuccess,
 }: OpenAccountModalProps) {
-  const [accountType, setAccountType] = useState<AccountType>('checking');
-  const [nickname, setNickname] = useState('');
+  const [accountType, setAccountType] = useState<AccountType>("checking");
+  const [nickname, setNickname] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiClientError | string | null>(null);
 
@@ -30,7 +30,7 @@ export function OpenAccountModal({
 
     const trimmedNickname = nickname.trim();
     if (trimmedNickname.length > 64) {
-      setError('Nickname must be 64 characters or fewer.');
+      setError("Nickname must be 64 characters or fewer.");
       return;
     }
 
@@ -40,14 +40,14 @@ export function OpenAccountModal({
         account_type: accountType,
         nickname: trimmedNickname ? trimmedNickname : null,
       });
-      setAccountType('checking');
-      setNickname('');
+      setAccountType("checking");
+      setNickname("");
       onSuccess(created);
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err);
       } else {
-        setError('Failed to open account.');
+        setError("Failed to open account.");
       }
     } finally {
       setSubmitting(false);
@@ -63,7 +63,10 @@ export function OpenAccountModal({
     >
       <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-lg">
         <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-          <h2 id="open-account-title" className="text-lg font-semibold text-slate-900">
+          <h2
+            id="open-account-title"
+            className="text-lg font-semibold text-slate-900"
+          >
             Open New Bank Account
           </h2>
           <button
@@ -101,7 +104,8 @@ export function OpenAccountModal({
               htmlFor="account-nickname"
               className="block text-sm font-medium text-slate-700"
             >
-              Nickname <span className="font-normal text-slate-500">(optional)</span>
+              Nickname{" "}
+              <span className="font-normal text-slate-500">(optional)</span>
             </label>
             <input
               id="account-nickname"
@@ -113,7 +117,8 @@ export function OpenAccountModal({
               className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
             />
             <p className="mt-1 text-xs text-slate-500">
-              Maximum 64 characters. New accounts start with a $0.00 USD balance.
+              Maximum 64 characters. New accounts start with a $0.00 USD
+              balance.
             </p>
           </div>
 
@@ -131,7 +136,7 @@ export function OpenAccountModal({
               disabled={submitting}
               className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
             >
-              {submitting ? 'Opening...' : 'Open Account'}
+              {submitting ? "Opening..." : "Open Account"}
             </button>
           </div>
         </form>

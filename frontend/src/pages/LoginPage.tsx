@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ApiClientError } from '../api/client';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { useAuth } from '../context/AuthContext';
+import { useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { ApiClientError } from "../api/client";
+import { ErrorBanner } from "../components/ErrorBanner";
+import { useAuth } from "../context/AuthContext";
 
 interface LocationState {
   registeredMessage?: string;
@@ -15,13 +15,15 @@ export function LoginPage() {
   const location = useLocation();
   const state = (location.state as LocationState | null) ?? null;
 
-  const [email, setEmail] = useState(state?.prefillEmail ?? '');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(state?.prefillEmail ?? "");
+  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiClientError | string | null>(null);
 
   if (!isLoading && user) {
-    return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+    return (
+      <Navigate to={user.role === "admin" ? "/admin" : "/dashboard"} replace />
+    );
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -29,7 +31,7 @@ export function LoginPage() {
     setError(null);
 
     if (!email.trim() || !password) {
-      setError('Email and password are required.');
+      setError("Email and password are required.");
       return;
     }
 
@@ -39,14 +41,14 @@ export function LoginPage() {
         email: email.trim(),
         password,
       });
-      navigate(loggedIn.role === 'admin' ? '/admin' : '/dashboard', {
+      navigate(loggedIn.role === "admin" ? "/admin" : "/dashboard", {
         replace: true,
       });
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err);
       } else {
-        setError('Unable to sign in. Please try again.');
+        setError("Unable to sign in. Please try again.");
       }
     } finally {
       setSubmitting(false);
@@ -121,12 +123,12 @@ export function LoginPage() {
               disabled={submitting}
               className="w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
             >
-              {submitting ? 'Signing in...' : 'Sign In'}
+              {submitting ? "Signing in..." : "Sign In"}
             </button>
           </form>
 
           <p className="mt-5 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
-            New customer?{' '}
+            New customer?{" "}
             <Link
               to="/register"
               className="font-medium text-slate-900 underline underline-offset-2 hover:text-slate-700"

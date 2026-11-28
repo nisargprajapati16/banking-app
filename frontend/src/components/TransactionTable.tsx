@@ -1,29 +1,32 @@
-import type { Transaction, TransactionType } from '../types/api';
-import { formatDateTime, formatUsd } from '../utils/format';
+import type { Transaction, TransactionType } from "../types/api";
+import { formatDateTime, formatUsd } from "../utils/format";
 
 interface TransactionTableProps {
   transactions: Transaction[];
 }
 
-const TYPE_LABELS: Record<TransactionType, { label: string; badgeClass: string; isCredit: boolean }> = {
+const TYPE_LABELS: Record<
+  TransactionType,
+  { label: string; badgeClass: string; isCredit: boolean }
+> = {
   deposit: {
-    label: 'Deposit',
-    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    label: "Deposit",
+    badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
     isCredit: true,
   },
   withdrawal: {
-    label: 'Withdrawal',
-    badgeClass: 'border-rose-200 bg-rose-50 text-rose-700',
+    label: "Withdrawal",
+    badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
     isCredit: false,
   },
   transfer_in: {
-    label: 'Transfer In',
-    badgeClass: 'border-sky-200 bg-sky-50 text-sky-700',
+    label: "Transfer In",
+    badgeClass: "border-sky-200 bg-sky-50 text-sky-700",
     isCredit: true,
   },
   transfer_out: {
-    label: 'Transfer Out',
-    badgeClass: 'border-amber-200 bg-amber-50 text-amber-800',
+    label: "Transfer Out",
+    badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
     isCredit: false,
   },
 };
@@ -65,7 +68,11 @@ export function TransactionTable({ transactions }: TransactionTableProps) {
                   </span>
                 </td>
                 <td className="px-4 py-3 text-slate-700">
-                  <div>{tx.description || <span className="text-slate-400">—</span>}</div>
+                  <div>
+                    {tx.description || (
+                      <span className="text-slate-400">—</span>
+                    )}
+                  </div>
                   {tx.counterparty_account_number && (
                     <div className="mt-0.5 font-mono text-xs text-slate-500">
                       Counterparty: {tx.counterparty_account_number}
@@ -74,10 +81,10 @@ export function TransactionTable({ transactions }: TransactionTableProps) {
                 </td>
                 <td
                   className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${
-                    meta.isCredit ? 'text-emerald-700' : 'text-slate-900'
+                    meta.isCredit ? "text-emerald-700" : "text-slate-900"
                   }`}
                 >
-                  {meta.isCredit ? '+' : '-'}
+                  {meta.isCredit ? "+" : "-"}
                   {formatUsd(tx.amount)}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-slate-900">

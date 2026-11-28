@@ -272,7 +272,11 @@ def seed_admin(
             outcome="success",
             target_type="user",
             target_id=admin_id,
-            metadata={"email": normalized_email, "role": "admin", "source": "bootstrap"},
+            metadata={
+                "email": normalized_email,
+                "role": "admin",
+                "source": "bootstrap",
+            },
             created_at=now,
         )
     return True

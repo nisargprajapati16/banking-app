@@ -5,12 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
-
 from app.core.config import Settings
 from app.db.connection import DatabaseManager
 from app.main import create_app
 from app.services import auth_service
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture()
@@ -123,7 +122,7 @@ def deposit_funds(
     client: TestClient,
     headers: dict[str, str],
     account_id: str,
-    amount: str | int | float,
+    amount: str | float,
     description: str | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {"amount": amount}

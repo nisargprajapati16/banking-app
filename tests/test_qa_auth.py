@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import httpx
 import pytest
-
 from conftest import (
     assert_error_envelope,
     assert_utc_timestamp,
@@ -29,7 +28,11 @@ def test_us_01_1_ac1_valid_registration_normalizes_email_and_audits(
 
     resp = http_client.post(
         "/api/v1/auth/register",
-        json={"full_name": "  Alice Morgan  ", "email": raw_email, "password": password},
+        json={
+            "full_name": "  Alice Morgan  ",
+            "email": raw_email,
+            "password": password,
+        },
     )
     assert resp.status_code == 201, resp.text
     body = resp.json()
@@ -59,14 +62,20 @@ def test_us_01_1_ac1_valid_registration_normalizes_email_and_audits(
     )
 
 
-def test_us_01_1_ac2_duplicate_email_case_insensitive_rejected(http_client: httpx.Client) -> None:
+def test_us_01_1_ac2_duplicate_email_case_insensitive_rejected(
+    http_client: httpx.Client,
+) -> None:
     """US-01.1 AC-2: Duplicate email differing only by case/whitespace is rejected with 409."""
     email = unique_email("alice")
     register_customer(http_client, full_name="Alice One", email=email)
 
     resp = http_client.post(
         "/api/v1/auth/register",
-        json={"full_name": "Alice Two", "email": email.upper(), "password": "SecurePass123"},
+        json={
+            "full_name": "Alice Two",
+            "email": email.upper(),
+            "password": "SecurePass123",
+        },
     )
     assert_error_envelope(resp, 409, "EMAIL_ALREADY_EXISTS")
 
@@ -74,11 +83,31 @@ def test_us_01_1_ac2_duplicate_email_case_insensitive_rejected(http_client: http
 @pytest.mark.parametrize(
     "payload",
     [
-        {"full_name": "Bad Email", "email": "not-an-email", "password": "SecurePass123"},
-        {"full_name": "Short Pass", "email": "short@example.com", "password": "abc1234"},
-        {"full_name": "No Digit", "email": "nodigit@example.com", "password": "abcdefgh"},
-        {"full_name": "No Letter", "email": "noletter@example.com", "password": "12345678"},
-        {"full_name": "   ", "email": "blankname@example.com", "password": "SecurePass123"},
+        {
+            "full_name": "Bad Email",
+            "email": "not-an-email",
+            "password": "SecurePass123",
+        },
+        {
+            "full_name": "Short Pass",
+            "email": "short@example.com",
+            "password": "abc1234",
+        },
+        {
+            "full_name": "No Digit",
+            "email": "nodigit@example.com",
+            "password": "abcdefgh",
+        },
+        {
+            "full_name": "No Letter",
+            "email": "noletter@example.com",
+            "password": "12345678",
+        },
+        {
+            "full_name": "   ",
+            "email": "blankname@example.com",
+            "password": "SecurePass123",
+        },
     ],
 )
 def test_us_01_1_ac3_invalid_email_or_weak_password_rejected(
@@ -115,7 +144,9 @@ def test_us_01_2_ac1_customer_login_case_insensitive_and_audited(
     """US-01.2 AC-1: Customer logs in with mixed-case email, gets JWT, audit log recorded."""
     email = unique_email("login")
     password = "SecurePass123"
-    user = register_customer(http_client, full_name="Login User", email=email, password=password)
+    user = register_customer(
+        http_client, full_name="Login User", email=email, password=password
+    )
 
     resp = http_client.post(
         "/api/v1/auth/login",
@@ -170,7 +201,9 @@ def test_us_01_2_ac3_invalid_credentials_non_enumerating_and_audited(
     assert err1["code"] == err2["code"]
     assert err1["message"] == err2["message"]
 
-    logs = fetch_audit_logs(http_client, admin_token, action="login_failed", page_size=20)
+    logs = fetch_audit_logs(
+        http_client, admin_token, action="login_failed", page_size=20
+    )
     assert len(logs["items"]) >= 2
     for item in logs["items"][:5]:
         assert item["outcome"] == "failure"
@@ -221,7 +254,9 @@ def test_us_01_3_ac1_ac2_ac3_auth_me_profile_and_invalid_tokens(
 
     # AC-3: Malformed and tampered token
     assert_error_envelope(
-        http_client.get("/api/v1/auth/me", headers={"Authorization": "Bearer not-a-jwt"}),
+        http_client.get(
+            "/api/v1/auth/me", headers={"Authorization": "Bearer not-a-jwt"}
+        ),
         401,
         {"INVALID_TOKEN", "UNAUTHENTICATED"},
     )
@@ -282,8 +317,16 @@ def test_us_01_4_ac2_ac3_rbac_boundaries_and_unauthenticated_rejections(
     # Customer attempting admin endpoints -> 403 + access_denied audit
     for method, path, kwargs in [
         ("GET", "/api/v1/admin/accounts", {}),
-        ("POST", f"/api/v1/admin/accounts/{acc['id']}/freeze", {"json": {"reason": "Unauthorized"}}),
-        ("POST", f"/api/v1/admin/accounts/{acc['id']}/unfreeze", {"json": {"reason": "Unauthorized"}}),
+        (
+            "POST",
+            f"/api/v1/admin/accounts/{acc['id']}/freeze",
+            {"json": {"reason": "Unauthorized"}},
+        ),
+        (
+            "POST",
+            f"/api/v1/admin/accounts/{acc['id']}/unfreeze",
+            {"json": {"reason": "Unauthorized"}},
+        ),
         ("GET", "/api/v1/admin/audit-logs", {}),
     ]:
         resp = http_client.request(method, path, headers=cust["headers"], **kwargs)

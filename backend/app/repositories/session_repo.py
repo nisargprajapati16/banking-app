@@ -20,7 +20,9 @@ def create_session(
     )
 
 
-def get_session_with_user(conn: sqlite3.Connection, session_id: str) -> sqlite3.Row | None:
+def get_session_with_user(
+    conn: sqlite3.Connection, session_id: str
+) -> sqlite3.Row | None:
     return conn.execute(
         """
         SELECT

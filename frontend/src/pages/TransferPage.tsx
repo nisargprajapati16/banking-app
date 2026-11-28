@@ -1,38 +1,43 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { listAccounts } from '../api/accounts';
-import { ApiClientError } from '../api/client';
-import { createTransfer } from '../api/transfers';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { Layout } from '../components/Layout';
-import type { Account, TransferRequest, TransferResponse } from '../types/api';
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { listAccounts } from "../api/accounts";
+import { ApiClientError } from "../api/client";
+import { createTransfer } from "../api/transfers";
+import { ErrorBanner } from "../components/ErrorBanner";
+import { Layout } from "../components/Layout";
+import type { Account, TransferRequest, TransferResponse } from "../types/api";
 import {
   formatDateTime,
   formatUsd,
   generateIdempotencyKey,
   validateAmountInput,
-} from '../utils/format';
+} from "../utils/format";
 
-type DestinationMode = 'own' | 'number';
+type DestinationMode = "own" | "number";
 
 export function TransferPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loadingAccounts, setLoadingAccounts] = useState(true);
-  const [loadError, setLoadError] = useState<ApiClientError | string | null>(null);
+  const [loadError, setLoadError] = useState<ApiClientError | string | null>(
+    null,
+  );
 
-  const [sourceAccountId, setSourceAccountId] = useState('');
-  const [destinationMode, setDestinationMode] = useState<DestinationMode>('own');
-  const [destinationAccountId, setDestinationAccountId] = useState('');
-  const [destinationAccountNumber, setDestinationAccountNumber] = useState('');
-  const [amount, setAmount] = useState('');
-  const [description, setDescription] = useState('');
+  const [sourceAccountId, setSourceAccountId] = useState("");
+  const [destinationMode, setDestinationMode] =
+    useState<DestinationMode>("own");
+  const [destinationAccountId, setDestinationAccountId] = useState("");
+  const [destinationAccountNumber, setDestinationAccountNumber] = useState("");
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
 
   // Stable Idempotency-Key per transfer attempt; reused on retry, cleared when parameters change or on success.
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const [canRetry, setCanRetry] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<ApiClientError | string | null>(null);
+  const [submitError, setSubmitError] = useState<
+    ApiClientError | string | null
+  >(null);
   const [receipt, setReceipt] = useState<TransferResponse | null>(null);
 
   const loadAccounts = useCallback(async () => {
@@ -50,7 +55,7 @@ export function TransferPage() {
       if (err instanceof ApiClientError) {
         setLoadError(err);
       } else {
-        setLoadError('Unable to load your accounts.');
+        setLoadError("Unable to load your accounts.");
       }
     } finally {
       setLoadingAccounts(false);
@@ -70,7 +75,7 @@ export function TransferPage() {
   const handleSourceChange = (val: string) => {
     setSourceAccountId(val);
     if (destinationAccountId === val) {
-      setDestinationAccountId('');
+      setDestinationAccountId("");
     }
     invalidateIdempotency();
   };
@@ -85,21 +90,21 @@ export function TransferPage() {
     setReceipt(null);
 
     if (!sourceAccountId) {
-      setSubmitError('Please select a source account.');
+      setSubmitError("Please select a source account.");
       return;
     }
 
-    if (destinationMode === 'own') {
+    if (destinationMode === "own") {
       if (!destinationAccountId) {
-        setSubmitError('Please select a destination account.');
+        setSubmitError("Please select a destination account.");
         return;
       }
       if (destinationAccountId === sourceAccountId) {
-        setSubmitError('Source and destination accounts must be different.');
+        setSubmitError("Source and destination accounts must be different.");
         return;
       }
     } else if (!destinationAccountNumber.trim()) {
-      setSubmitError('Please enter a destination account number.');
+      setSubmitError("Please enter a destination account number.");
       return;
     }
 
@@ -111,14 +116,14 @@ export function TransferPage() {
 
     const trimmedDesc = description.trim();
     if (trimmedDesc.length > 255) {
-      setSubmitError('Description must be 255 characters or fewer.');
+      setSubmitError("Description must be 255 characters or fewer.");
       return;
     }
 
     const payload: TransferRequest = {
       source_account_id: sourceAccountId,
       amount: amount.trim(),
-      ...(destinationMode === 'own'
+      ...(destinationMode === "own"
         ? { destination_account_id: destinationAccountId }
         : { destination_account_number: destinationAccountNumber.trim() }),
       ...(trimmedDesc ? { description: trimmedDesc } : {}),
@@ -130,8 +135,8 @@ export function TransferPage() {
       setReceipt(response);
       setIdempotencyKey(null);
       setCanRetry(false);
-      setAmount('');
-      setDescription('');
+      setAmount("");
+      setDescription("");
       await loadAccounts();
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -139,7 +144,7 @@ export function TransferPage() {
         // Preserve the same Idempotency-Key so transient network or 5xx errors can be safely retried
         setCanRetry(err.isNetworkError || err.status >= 500);
       } else {
-        setSubmitError('Transfer request failed.');
+        setSubmitError("Transfer request failed.");
         setCanRetry(true);
       }
     } finally {
@@ -176,7 +181,8 @@ export function TransferPage() {
               Internal Money Transfer
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Move funds atomically between your accounts or to another Apex Bank account.
+              Move funds atomically between your accounts or to another Apex
+              Bank account.
             </p>
           </div>
           <Link
@@ -209,7 +215,8 @@ export function TransferPage() {
               <div>
                 <dt className="text-emerald-700">Amount</dt>
                 <dd className="font-semibold tabular-nums">
-                  {formatUsd(receipt.transfer.amount)} {receipt.transfer.currency}
+                  {formatUsd(receipt.transfer.amount)}{" "}
+                  {receipt.transfer.currency}
                 </dd>
               </div>
               <div>
@@ -246,8 +253,11 @@ export function TransferPage() {
           <div className="h-64 animate-pulse rounded-lg border border-slate-200 bg-white p-6" />
         ) : accounts.length === 0 ? (
           <div className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
-            You need at least one bank account to initiate a transfer.{' '}
-            <Link to="/dashboard" className="font-medium text-slate-900 underline">
+            You need at least one bank account to initiate a transfer.{" "}
+            <Link
+              to="/dashboard"
+              className="font-medium text-slate-900 underline"
+            >
               Go to Dashboard
             </Link>
             .
@@ -257,7 +267,10 @@ export function TransferPage() {
             onSubmit={handleSubmit}
             className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
           >
-            <ErrorBanner error={submitError} onDismiss={() => setSubmitError(null)} />
+            <ErrorBanner
+              error={submitError}
+              onDismiss={() => setSubmitError(null)}
+            />
 
             {canRetry && idempotencyKey && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
@@ -265,7 +278,9 @@ export function TransferPage() {
                   <p className="font-medium">
                     Safe Retry Available — reusing Idempotency-Key:
                   </p>
-                  <p className="mt-0.5 font-mono text-[11px]">{idempotencyKey}</p>
+                  <p className="mt-0.5 font-mono text-[11px]">
+                    {idempotencyKey}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -273,7 +288,7 @@ export function TransferPage() {
                   disabled={submitting}
                   className="rounded-md bg-amber-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-800 disabled:opacity-50"
                 >
-                  {submitting ? 'Retrying...' : 'Retry Same Request'}
+                  {submitting ? "Retrying..." : "Retry Same Request"}
                 </button>
               </div>
             )}
@@ -295,13 +310,14 @@ export function TransferPage() {
                   <option key={acc.id} value={acc.id}>
                     {acc.account_number} — {acc.nickname || acc.account_type} (
                     {formatUsd(acc.balance)})
-                    {acc.status === 'frozen' ? ' [FROZEN]' : ''}
+                    {acc.status === "frozen" ? " [FROZEN]" : ""}
                   </option>
                 ))}
               </select>
-              {selectedSource?.status === 'frozen' && (
+              {selectedSource?.status === "frozen" && (
                 <p className="mt-1 text-xs text-rose-600">
-                  Selected source account is currently frozen and cannot send transfers.
+                  Selected source account is currently frozen and cannot send
+                  transfers.
                 </p>
               )}
             </div>
@@ -313,22 +329,22 @@ export function TransferPage() {
               <div className="mt-1.5 grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => handleDestinationModeChange('own')}
+                  onClick={() => handleDestinationModeChange("own")}
                   className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
-                    destinationMode === 'own'
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    destinationMode === "own"
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
                   My Other Account
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDestinationModeChange('number')}
+                  onClick={() => handleDestinationModeChange("number")}
                   className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
-                    destinationMode === 'number'
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    destinationMode === "number"
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
                   By Account Number
@@ -336,7 +352,7 @@ export function TransferPage() {
               </div>
             </div>
 
-            {destinationMode === 'own' ? (
+            {destinationMode === "own" ? (
               <div>
                 <label
                   htmlFor="transfer-dest-id"
@@ -346,8 +362,9 @@ export function TransferPage() {
                 </label>
                 {otherOwnAccounts.length === 0 ? (
                   <p className="mt-1 text-xs text-slate-500">
-                    You only have one account. Switch to &ldquo;By Account Number&rdquo; to
-                    transfer to another customer&apos;s account.
+                    You only have one account. Switch to &ldquo;By Account
+                    Number&rdquo; to transfer to another customer&apos;s
+                    account.
                   </p>
                 ) : (
                   <select
@@ -362,9 +379,10 @@ export function TransferPage() {
                     <option value="">Select destination account...</option>
                     {otherOwnAccounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
-                        {acc.account_number} — {acc.nickname || acc.account_type} (
+                        {acc.account_number} —{" "}
+                        {acc.nickname || acc.account_type} (
                         {formatUsd(acc.balance)})
-                        {acc.status === 'frozen' ? ' [FROZEN]' : ''}
+                        {acc.status === "frozen" ? " [FROZEN]" : ""}
                       </option>
                     ))}
                   </select>
@@ -424,7 +442,7 @@ export function TransferPage() {
                   htmlFor="transfer-desc"
                   className="block text-sm font-medium text-slate-700"
                 >
-                  Description{' '}
+                  Description{" "}
                   <span className="font-normal text-slate-500">(optional)</span>
                 </label>
                 <input
@@ -444,8 +462,10 @@ export function TransferPage() {
 
             {idempotencyKey && (
               <div className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500">
-                Active Idempotency-Key:{' '}
-                <span className="font-mono text-slate-700">{idempotencyKey}</span>
+                Active Idempotency-Key:{" "}
+                <span className="font-mono text-slate-700">
+                  {idempotencyKey}
+                </span>
               </div>
             )}
 
@@ -455,7 +475,7 @@ export function TransferPage() {
                 disabled={submitting}
                 className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
               >
-                {submitting ? 'Sending Transfer...' : 'Send Transfer'}
+                {submitting ? "Sending Transfer..." : "Send Transfer"}
               </button>
             </div>
           </form>

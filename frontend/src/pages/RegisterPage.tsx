@@ -1,21 +1,23 @@
-import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { ApiClientError } from '../api/client';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { useAuth } from '../context/AuthContext';
+import { useState, type FormEvent } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { ApiClientError } from "../api/client";
+import { ErrorBanner } from "../components/ErrorBanner";
+import { useAuth } from "../context/AuthContext";
 
 export function RegisterPage() {
   const { user, isLoading, register } = useAuth();
   const navigate = useNavigate();
 
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiClientError | string | null>(null);
 
   if (!isLoading && user) {
-    return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+    return (
+      <Navigate to={user.role === "admin" ? "/admin" : "/dashboard"} replace />
+    );
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -26,19 +28,19 @@ export function RegisterPage() {
     const trimmedEmail = email.trim();
 
     if (!trimmedName || trimmedName.length > 120) {
-      setError('Full name must be between 1 and 120 characters.');
+      setError("Full name must be between 1 and 120 characters.");
       return;
     }
     if (!trimmedEmail) {
-      setError('Email address is required.');
+      setError("Email address is required.");
       return;
     }
     if (password.length < 8 || password.length > 128) {
-      setError('Password must be between 8 and 128 characters.');
+      setError("Password must be between 8 and 128 characters.");
       return;
     }
     if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-      setError('Password must contain at least one letter and one digit.');
+      setError("Password must contain at least one letter and one digit.");
       return;
     }
 
@@ -49,7 +51,7 @@ export function RegisterPage() {
         email: trimmedEmail,
         password,
       });
-      navigate('/login', {
+      navigate("/login", {
         replace: true,
         state: {
           registeredMessage: `Account created for ${created.email}. Please sign in.`,
@@ -60,7 +62,7 @@ export function RegisterPage() {
       if (err instanceof ApiClientError) {
         setError(err);
       } else {
-        setError('Registration failed. Please try again.');
+        setError("Registration failed. Please try again.");
       }
     } finally {
       setSubmitting(false);
@@ -143,7 +145,8 @@ export function RegisterPage() {
                 className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               />
               <p className="mt-1 text-xs text-slate-500">
-                8–128 characters, must include at least one letter (A–Z) and one digit (0–9).
+                8–128 characters, must include at least one letter (A–Z) and one
+                digit (0–9).
               </p>
             </div>
 
@@ -152,12 +155,12 @@ export function RegisterPage() {
               disabled={submitting}
               className="w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
             >
-              {submitting ? 'Creating account...' : 'Create Account'}
+              {submitting ? "Creating account..." : "Create Account"}
             </button>
           </form>
 
           <p className="mt-5 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
-            Already have an account?{' '}
+            Already have an account?{" "}
             <Link
               to="/login"
               className="font-medium text-slate-900 underline underline-offset-2 hover:text-slate-700"

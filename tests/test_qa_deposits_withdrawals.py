@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
-
 from conftest import (
     assert_error_envelope,
     assert_money_str,
@@ -32,11 +31,15 @@ def test_us_03_1_ac1_valid_deposit_atomic_precision_and_audit(
     alice = make_customer("Alice Deposit")
     acc = open_account(http_client, alice["token"], "checking")
 
-    first = deposit_funds(http_client, alice["token"], acc["id"], 100, description="Initial")
+    first = deposit_funds(
+        http_client, alice["token"], acc["id"], 100, description="Initial"
+    )
     assert_money_str(first["transaction"]["amount"], "100.00")
     assert_money_str(first["account"]["balance"], "100.00")
 
-    res = deposit_funds(http_client, alice["token"], acc["id"], "50.25", description="  Paycheck  ")
+    res = deposit_funds(
+        http_client, alice["token"], acc["id"], "50.25", description="  Paycheck  "
+    )
     tx = res["transaction"]
     acct = res["account"]
     assert tx["account_id"] == acc["id"]
@@ -79,9 +82,13 @@ def test_us_03_1_ac2_invalid_deposit_amounts_rejected(
     )
     assert_error_envelope(resp, 422, {"INVALID_AMOUNT", "VALIDATION_ERROR"})
 
-    acct_resp = http_client.get(f"/api/v1/accounts/{acc['id']}", headers=alice["headers"])
+    acct_resp = http_client.get(
+        f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]
+    )
     assert_money_str(acct_resp.json()["balance"], "100.00")
-    tx_resp = http_client.get(f"/api/v1/accounts/{acc['id']}/transactions", headers=alice["headers"])
+    tx_resp = http_client.get(
+        f"/api/v1/accounts/{acc['id']}/transactions", headers=alice["headers"]
+    )
     assert tx_resp.json()["pagination"]["total_count"] == 1
 
 
@@ -96,7 +103,9 @@ def test_us_03_1_ac3_ac4_ac5_deposit_frozen_ownership_missing_and_unauth(
     alice_acc = open_account(http_client, alice["token"], "checking")
     bob_acc = open_account(http_client, bob["token"], "checking")
     deposit_funds(http_client, alice["token"], alice_acc["id"], "100.00")
-    freeze_account_as_admin(http_client, admin_token, alice_acc["id"], "Freeze deposit check")
+    freeze_account_as_admin(
+        http_client, admin_token, alice_acc["id"], "Freeze deposit check"
+    )
 
     # AC-3: Frozen deposit blocked + audited
     frozen_resp = http_client.post(
@@ -106,7 +115,9 @@ def test_us_03_1_ac3_ac4_ac5_deposit_frozen_ownership_missing_and_unauth(
     )
     assert_error_envelope(frozen_resp, 409, "ACCOUNT_FROZEN")
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{alice_acc['id']}", headers=alice["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{alice_acc['id']}", headers=alice["headers"]
+        ).json()["balance"],
         "100.00",
     )
     frozen_logs = fetch_audit_logs(
@@ -126,7 +137,9 @@ def test_us_03_1_ac3_ac4_ac5_deposit_frozen_ownership_missing_and_unauth(
     )
     assert_error_envelope(cross_resp, 403, "ACCOUNT_OWNERSHIP_REQUIRED")
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{bob_acc['id']}", headers=bob["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{bob_acc['id']}", headers=bob["headers"]
+        ).json()["balance"],
         "0.00",
     )
 
@@ -155,13 +168,17 @@ def test_us_03_2_ac1_ac2_partial_and_exact_full_withdrawal(
     acc = open_account(http_client, alice["token"], "checking")
     deposit_funds(http_client, alice["token"], acc["id"], "150.25")
 
-    w1 = withdraw_funds(http_client, alice["token"], acc["id"], "50.25", description="ATM")
+    w1 = withdraw_funds(
+        http_client, alice["token"], acc["id"], "50.25", description="ATM"
+    )
     assert w1["transaction"]["transaction_type"] == "withdrawal"
     assert_money_str(w1["transaction"]["amount"], "50.25")
     assert_money_str(w1["transaction"]["balance_after"], "100.00")
     assert_money_str(w1["account"]["balance"], "100.00")
 
-    w2 = withdraw_funds(http_client, alice["token"], acc["id"], "100.00", description="Close out")
+    w2 = withdraw_funds(
+        http_client, alice["token"], acc["id"], "100.00", description="Close out"
+    )
     assert_money_str(w2["transaction"]["balance_after"], "0.00")
     assert_money_str(w2["account"]["balance"], "0.00")
 
@@ -196,7 +213,9 @@ def test_us_03_2_ac3_to_ac6_withdrawal_guards_insufficient_invalid_frozen_owners
     )
     assert_error_envelope(overdraw, 409, "INSUFFICIENT_FUNDS")
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{alice_acc['id']}", headers=alice["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{alice_acc['id']}", headers=alice["headers"]
+        ).json()["balance"],
         "99.99",
     )
 
@@ -210,7 +229,9 @@ def test_us_03_2_ac3_to_ac6_withdrawal_guards_insufficient_invalid_frozen_owners
         assert_error_envelope(resp, 422, {"INVALID_AMOUNT", "VALIDATION_ERROR"})
 
     # AC-5: Frozen withdrawal blocked
-    freeze_account_as_admin(http_client, admin_token, alice_acc["id"], "Freeze withdraw check")
+    freeze_account_as_admin(
+        http_client, admin_token, alice_acc["id"], "Freeze withdraw check"
+    )
     frozen_resp = http_client.post(
         f"/api/v1/accounts/{alice_acc['id']}/withdraw",
         json={"amount": "25.00"},
@@ -226,7 +247,9 @@ def test_us_03_2_ac3_to_ac6_withdrawal_guards_insufficient_invalid_frozen_owners
     )
     assert_error_envelope(cross_resp, 403, "ACCOUNT_OWNERSHIP_REQUIRED")
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{bob_acc['id']}", headers=bob["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{bob_acc['id']}", headers=bob["headers"]
+        ).json()["balance"],
         "500.00",
     )
 
@@ -270,10 +293,14 @@ def test_us_03_2_ac7_concurrent_live_http_withdrawals_do_not_overdraw(
 
     successes = [r for r in results if r[0] == 201]
     failures = [r for r in results if r[0] != 201]
-    assert len(successes) == 1, f"Expected exactly 1 concurrent withdrawal to succeed, got {results}"
-    assert all(status == 409 and code == "INSUFFICIENT_FUNDS" for status, code in failures), (
-        f"Unexpected failure responses: {failures}"
+    assert len(successes) == 1, (
+        f"Expected exactly 1 concurrent withdrawal to succeed, got {results}"
     )
+    assert all(
+        status == 409 and code == "INSUFFICIENT_FUNDS" for status, code in failures
+    ), f"Unexpected failure responses: {failures}"
 
-    final_acc = http_client.get(f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]).json()
+    final_acc = http_client.get(
+        f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]
+    ).json()
     assert_money_str(final_acc["balance"], "20.00")

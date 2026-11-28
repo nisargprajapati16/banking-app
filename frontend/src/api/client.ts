@@ -1,7 +1,7 @@
-import type { ApiErrorDetail, ApiErrorResponse } from '../types/api';
+import type { ApiErrorDetail, ApiErrorResponse } from "../types/api";
 
-const API_BASE = '/api/v1';
-const TOKEN_STORAGE_KEY = 'banking_access_token';
+const API_BASE = "/api/v1";
+const TOKEN_STORAGE_KEY = "banking_access_token";
 
 export class ApiClientError extends Error {
   status: number;
@@ -17,7 +17,7 @@ export class ApiClientError extends Error {
     isNetworkError?: boolean;
   }) {
     super(params.message);
-    this.name = 'ApiClientError';
+    this.name = "ApiClientError";
     this.status = params.status;
     this.code = params.code;
     this.details = params.details ?? [];
@@ -52,12 +52,14 @@ export function clearStoredToken(): void {
 type UnauthorizedHandler = () => void;
 let unauthorizedHandler: UnauthorizedHandler | null = null;
 
-export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+export function setUnauthorizedHandler(
+  handler: UnauthorizedHandler | null,
+): void {
   unauthorizedHandler = handler;
 }
 
 export interface ApiFetchOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   headers?: Record<string, string>;
   skipAuth?: boolean;
@@ -69,7 +71,7 @@ export async function apiFetch<T>(
   options: ApiFetchOptions = {},
 ): Promise<T> {
   const {
-    method = 'GET',
+    method = "GET",
     body,
     headers = {},
     skipAuth = false,
@@ -77,17 +79,17 @@ export async function apiFetch<T>(
   } = options;
 
   const requestHeaders: Record<string, string> = {
-    Accept: 'application/json',
+    Accept: "application/json",
     ...headers,
   };
 
   if (body !== undefined) {
-    requestHeaders['Content-Type'] = 'application/json; charset=utf-8';
+    requestHeaders["Content-Type"] = "application/json; charset=utf-8";
   }
 
   const token = skipAuth ? null : getStoredToken();
   if (token) {
-    requestHeaders['Authorization'] = `Bearer ${token}`;
+    requestHeaders["Authorization"] = `Bearer ${token}`;
   }
 
   let response: Response;
@@ -100,17 +102,17 @@ export async function apiFetch<T>(
   } catch {
     throw new ApiClientError({
       status: 0,
-      code: 'NETWORK_ERROR',
+      code: "NETWORK_ERROR",
       message:
-        'Unable to reach the banking server. Please check your connection and try again.',
+        "Unable to reach the banking server. Please check your connection and try again.",
       details: [],
       isNetworkError: true,
     });
   }
 
-  const contentType = response.headers.get('content-type') ?? '';
+  const contentType = response.headers.get("content-type") ?? "";
   let parsed: unknown = null;
-  if (contentType.includes('application/json')) {
+  if (contentType.includes("application/json")) {
     try {
       parsed = await response.json();
     } catch {
@@ -125,7 +127,7 @@ export async function apiFetch<T>(
     }
 
     const apiError = (parsed as ApiErrorResponse | null)?.error;
-    if (apiError && typeof apiError.message === 'string') {
+    if (apiError && typeof apiError.message === "string") {
       throw new ApiClientError({
         status: response.status,
         code: apiError.code || `HTTP_${response.status}`,
@@ -137,7 +139,7 @@ export async function apiFetch<T>(
     throw new ApiClientError({
       status: response.status,
       code: `HTTP_${response.status}`,
-      message: response.statusText || 'An unexpected error occurred.',
+      message: response.statusText || "An unexpected error occurred.",
       details: [],
     });
   }

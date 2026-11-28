@@ -6,7 +6,6 @@ import uuid
 
 import httpx
 import pytest
-
 from conftest import (
     assert_error_envelope,
     assert_money_str,
@@ -93,7 +92,9 @@ def test_us_02_1_ac4_initial_balance_field_rejected_or_zeroed(
         assert_error_envelope(resp, 422, "VALIDATION_ERROR")
 
 
-def test_us_02_1_ac5_unauthenticated_open_account_rejected(http_client: httpx.Client) -> None:
+def test_us_02_1_ac5_unauthenticated_open_account_rejected(
+    http_client: httpx.Client,
+) -> None:
     """US-02.1 AC-5: Unauthenticated account creation fails with 401."""
     resp = http_client.post("/api/v1/accounts", json={"account_type": "checking"})
     assert_error_envelope(resp, 401, "UNAUTHENTICATED")
@@ -115,13 +116,17 @@ def test_us_02_2_ac1_ac2_ac3_list_owned_accounts_isolation(
     assert empty_resp.json() == {"items": []}
 
     alice_chk = open_account(http_client, alice["token"], "checking")
-    alice_sav = open_account(http_client, alice["token"], "savings", nickname="Vacation")
+    alice_sav = open_account(
+        http_client, alice["token"], "savings", nickname="Vacation"
+    )
     bob_chk = open_account(http_client, bob["token"], "checking")
 
     deposit_funds(http_client, alice["token"], alice_chk["id"], "250.00")
     deposit_funds(http_client, alice["token"], alice_sav["id"], "1000.50")
     deposit_funds(http_client, bob["token"], bob_chk["id"], "999.00")
-    freeze_account_as_admin(http_client, admin_token, alice_sav["id"], "Test freeze visibility")
+    freeze_account_as_admin(
+        http_client, admin_token, alice_sav["id"], "Test freeze visibility"
+    )
 
     resp = http_client.get("/api/v1/accounts", headers=alice["headers"])
     assert resp.status_code == 200
@@ -151,19 +156,25 @@ def test_us_02_3_ac1_to_ac4_single_account_details_and_isolation(
 
     alice_acc = open_account(http_client, alice["token"], "savings")
     deposit_funds(http_client, alice["token"], alice_acc["id"], "500.00")
-    freeze_account_as_admin(http_client, admin_token, alice_acc["id"], "Owner read frozen test")
+    freeze_account_as_admin(
+        http_client, admin_token, alice_acc["id"], "Owner read frozen test"
+    )
 
     bob_acc = open_account(http_client, bob["token"], "checking")
 
     # AC-1: Owner can still read frozen account
-    own_resp = http_client.get(f"/api/v1/accounts/{alice_acc['id']}", headers=alice["headers"])
+    own_resp = http_client.get(
+        f"/api/v1/accounts/{alice_acc['id']}", headers=alice["headers"]
+    )
     assert own_resp.status_code == 200
     own_data = own_resp.json()
     assert own_data["status"] == "frozen"
     assert_money_str(own_data["balance"], "500.00")
 
     # AC-2: Cross-customer read denied + access_denied audited
-    cross_resp = http_client.get(f"/api/v1/accounts/{bob_acc['id']}", headers=alice["headers"])
+    cross_resp = http_client.get(
+        f"/api/v1/accounts/{bob_acc['id']}", headers=alice["headers"]
+    )
     assert_error_envelope(cross_resp, 403, "ACCOUNT_OWNERSHIP_REQUIRED")
     logs = fetch_audit_logs(
         http_client,

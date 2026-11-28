@@ -1,4 +1,4 @@
-import type { PaginationMeta } from '../types/api';
+import type { PaginationMeta } from "../types/api";
 
 interface PaginationProps {
   pagination: PaginationMeta;
@@ -12,7 +12,7 @@ export function Pagination({ pagination, onPageChange }: PaginationProps) {
   return (
     <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-600 sm:flex-row">
       <p className="tabular-nums">
-        Page <span className="font-medium text-slate-900">{page}</span> of{' '}
+        Page <span className="font-medium text-slate-900">{page}</span> of{" "}
         <span className="font-medium text-slate-900">{safeTotalPages}</span> (
         <span className="font-medium text-slate-900">{total_count}</span> total)
       </p>

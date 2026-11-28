@@ -6,20 +6,20 @@ import {
   useMemo,
   useState,
   type ReactNode,
-} from 'react';
+} from "react";
 import {
   getCurrentUser,
   loginUser,
   logoutUser,
   registerUser,
-} from '../api/auth';
+} from "../api/auth";
 import {
   clearStoredToken,
   getStoredToken,
   setStoredToken,
   setUnauthorizedHandler,
-} from '../api/client';
-import type { LoginRequest, RegisterRequest, User } from '../types/api';
+} from "../api/client";
+import type { LoginRequest, RegisterRequest, User } from "../types/api";
 
 interface AuthContextValue {
   user: User | null;
@@ -78,10 +78,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response.user;
   }, []);
 
-  const register = useCallback(async (payload: RegisterRequest): Promise<User> => {
-    const response = await registerUser(payload);
-    return response.user;
-  }, []);
+  const register = useCallback(
+    async (payload: RegisterRequest): Promise<User> => {
+      const response = await registerUser(payload);
+      return response.user;
+    },
+    [],
+  );
 
   const logout = useCallback(async (): Promise<void> => {
     const token = getStoredToken();
@@ -115,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return ctx;
 }

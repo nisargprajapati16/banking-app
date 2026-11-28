@@ -57,7 +57,9 @@ def list_accounts(
         if len(trimmed) > 100:
             raise ValidationDomainError(
                 message="search must be at most 100 characters.",
-                details=[{"field": "search", "reason": "Must be at most 100 characters."}],
+                details=[
+                    {"field": "search", "reason": "Must be at most 100 characters."}
+                ],
             )
         normalized_search = trimmed if trimmed else None
 

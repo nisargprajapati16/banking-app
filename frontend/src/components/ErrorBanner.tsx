@@ -1,4 +1,4 @@
-import { ApiClientError } from '../api/client';
+import { ApiClientError } from "../api/client";
 
 interface ErrorBannerProps {
   error: ApiClientError | string | null;
@@ -33,10 +33,13 @@ export function ErrorBanner({ error, onDismiss }: ErrorBannerProps) {
           {details.length > 0 && (
             <ul className="list-inside list-disc space-y-0.5 text-xs text-rose-800">
               {details.map((detail, idx) => (
-                <li key={`${detail.field ?? 'detail'}-${idx}`}>
+                <li key={`${detail.field ?? "detail"}-${idx}`}>
                   {detail.field ? (
                     <>
-                      <span className="font-mono font-medium">{detail.field}</span>:{' '}
+                      <span className="font-mono font-medium">
+                        {detail.field}
+                      </span>
+                      :{" "}
                     </>
                   ) : null}
                   {detail.reason}

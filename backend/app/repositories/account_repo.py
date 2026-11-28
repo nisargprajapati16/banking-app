@@ -211,11 +211,7 @@ def list_admin_accounts(
         params.append(account_type)
 
     if search is not None:
-        escaped = (
-            search.replace("\\", "\\\\")
-            .replace("%", "\\%")
-            .replace("_", "\\_")
-        )
+        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         pattern = f"%{escaped}%"
         clauses.append(
             "(LOWER(a.account_number) LIKE LOWER(?) ESCAPE '\\' "

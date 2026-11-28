@@ -6,7 +6,6 @@ import math
 import uuid
 
 import httpx
-
 from conftest import (
     assert_error_envelope,
     assert_money_str,
@@ -32,12 +31,16 @@ def test_us_06_1_ac1_to_ac4_admin_accounts_overview_filters_and_rbac(
     alice = make_customer("Alice AdminView")
     bob = make_customer("Bob AdminView")
     a_chk = open_account(http_client, alice["token"], "checking")
-    a_sav = open_account(http_client, alice["token"], "savings", nickname="FreezeTarget")
+    a_sav = open_account(
+        http_client, alice["token"], "savings", nickname="FreezeTarget"
+    )
     b_chk = open_account(http_client, bob["token"], "checking")
 
     deposit_funds(http_client, alice["token"], a_chk["id"], "120.00")
     deposit_funds(http_client, bob["token"], b_chk["id"], "340.50")
-    freeze_account_as_admin(http_client, admin_token, a_sav["id"], "Overview filter check")
+    freeze_account_as_admin(
+        http_client, admin_token, a_sav["id"], "Overview filter check"
+    )
 
     # AC-1: Admin lists accounts with owner metadata & pagination
     all_resp = http_client.get(
@@ -74,7 +77,11 @@ def test_us_06_1_ac1_to_ac4_admin_accounts_overview_filters_and_rbac(
     # AC-2: Filter by status=frozen + search by owner email
     frozen_resp = http_client.get(
         "/api/v1/admin/accounts",
-        params={"status": "frozen", "account_type": "savings", "search": alice["email"]},
+        params={
+            "status": "frozen",
+            "account_type": "savings",
+            "search": alice["email"],
+        },
         headers=auth_headers(admin_token),
     )
     assert frozen_resp.status_code == 200
@@ -98,7 +105,9 @@ def test_us_06_1_ac1_to_ac4_admin_accounts_overview_filters_and_rbac(
     assert len(logs["items"]) >= 1
 
     # AC-4: Unauthenticated denied (401)
-    assert_error_envelope(http_client.get("/api/v1/admin/accounts"), 401, "UNAUTHENTICATED")
+    assert_error_envelope(
+        http_client.get("/api/v1/admin/accounts"), 401, "UNAUTHENTICATED"
+    )
 
 
 def test_us_06_2_and_06_3_freeze_unfreeze_lifecycle_and_guards(
@@ -123,7 +132,12 @@ def test_us_06_2_and_06_3_freeze_unfreeze_lifecycle_and_guards(
             headers=auth_headers(admin_token),
         )
         assert_error_envelope(bad_freeze, 422, "VALIDATION_ERROR")
-    assert http_client.get(f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]).json()["status"] == "active"
+    assert (
+        http_client.get(
+            f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]
+        ).json()["status"]
+        == "active"
+    )
 
     # US-06.2 AC-5: Customer cannot freeze own account -> 403 + access_denied
     cust_freeze = http_client.post(
@@ -166,19 +180,31 @@ def test_us_06_2_and_06_3_freeze_unfreeze_lifecycle_and_guards(
 
     # Frozen blocks deposit, withdrawal, outgoing transfer, incoming transfer
     assert_error_envelope(
-        http_client.post(f"/api/v1/accounts/{acc['id']}/deposit", json={"amount": "10.00"}, headers=alice["headers"]),
+        http_client.post(
+            f"/api/v1/accounts/{acc['id']}/deposit",
+            json={"amount": "10.00"},
+            headers=alice["headers"],
+        ),
         409,
         "ACCOUNT_FROZEN",
     )
     assert_error_envelope(
-        http_client.post(f"/api/v1/accounts/{acc['id']}/withdraw", json={"amount": "10.00"}, headers=alice["headers"]),
+        http_client.post(
+            f"/api/v1/accounts/{acc['id']}/withdraw",
+            json={"amount": "10.00"},
+            headers=alice["headers"],
+        ),
         409,
         "ACCOUNT_FROZEN",
     )
     assert_error_envelope(
         http_client.post(
             "/api/v1/transfers",
-            json={"source_account_id": acc["id"], "destination_account_id": other["id"], "amount": "10.00"},
+            json={
+                "source_account_id": acc["id"],
+                "destination_account_id": other["id"],
+                "amount": "10.00",
+            },
             headers={**alice["headers"], "Idempotency-Key": unique_key("fout")},
         ),
         409,
@@ -187,15 +213,29 @@ def test_us_06_2_and_06_3_freeze_unfreeze_lifecycle_and_guards(
     assert_error_envelope(
         http_client.post(
             "/api/v1/transfers",
-            json={"source_account_id": other["id"], "destination_account_id": acc["id"], "amount": "10.00"},
+            json={
+                "source_account_id": other["id"],
+                "destination_account_id": acc["id"],
+                "amount": "10.00",
+            },
             headers={**bob["headers"], "Idempotency-Key": unique_key("fin")},
         ),
         409,
         "ACCOUNT_FROZEN",
     )
     # Owner read access remains allowed
-    assert http_client.get(f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]).status_code == 200
-    assert http_client.get(f"/api/v1/accounts/{acc['id']}/transactions", headers=alice["headers"]).status_code == 200
+    assert (
+        http_client.get(
+            f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]
+        ).status_code
+        == 200
+    )
+    assert (
+        http_client.get(
+            f"/api/v1/accounts/{acc['id']}/transactions", headers=alice["headers"]
+        ).status_code
+        == 200
+    )
 
     # US-06.2 AC-3: Freezing an already frozen account -> 409 INVALID_ACCOUNT_STATE
     double_freeze = http_client.post(
@@ -213,7 +253,12 @@ def test_us_06_2_and_06_3_freeze_unfreeze_lifecycle_and_guards(
             headers=auth_headers(admin_token),
         )
         assert_error_envelope(bad_unfreeze, 422, "VALIDATION_ERROR")
-    assert http_client.get(f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]).json()["status"] == "frozen"
+    assert (
+        http_client.get(
+            f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]
+        ).json()["status"]
+        == "frozen"
+    )
 
     # US-06.3 AC-4: Customer cannot unfreeze -> 403
     cust_unfreeze = http_client.post(
@@ -257,7 +302,9 @@ def test_us_06_2_and_06_3_freeze_unfreeze_lifecycle_and_guards(
         idempotency_key=unique_key("unfrozen-tr"),
     )
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]
+        ).json()["balance"],
         "500.00",
     )
 
@@ -302,7 +349,9 @@ def test_us_06_4_ac1_to_ac4_admin_audit_logs_pagination_filtering_and_rbac(
         page=1,
         page_size=3,
     )
-    assert scoped_p1["pagination"]["total_count"] == 6  # 1 account_created + 5 deposit_succeeded
+    assert (
+        scoped_p1["pagination"]["total_count"] == 6
+    )  # 1 account_created + 5 deposit_succeeded
     assert scoped_p1["pagination"]["total_pages"] == 2
     assert len(scoped_p1["items"]) == 3
 
@@ -319,7 +368,10 @@ def test_us_06_4_ac1_to_ac4_admin_audit_logs_pagination_filtering_and_rbac(
         end_date=server_date,
     )
     assert filtered["pagination"]["total_count"] == 5
-    assert all(x["action"] == "deposit_succeeded" and x["outcome"] == "success" for x in filtered["items"])
+    assert all(
+        x["action"] == "deposit_succeeded" and x["outcome"] == "success"
+        for x in filtered["items"]
+    )
 
     # AC-3: Invalid pagination or inverted date range -> 422
     for bad_params, expected_code in [

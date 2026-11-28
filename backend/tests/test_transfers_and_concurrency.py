@@ -3,9 +3,9 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
+from app.db.connection import DatabaseManager
 from fastapi.testclient import TestClient
 
-from app.db.connection import DatabaseManager
 from tests.conftest import (
     deposit_funds,
     open_account,
@@ -372,9 +372,7 @@ def test_bidirectional_concurrent_transfers_no_deadlock(app) -> None:
         alice = register_and_login(
             setup_client, full_name="Alice", email="alice@example.com"
         )
-        bob = register_and_login(
-            setup_client, full_name="Bob", email="bob@example.com"
-        )
+        bob = register_and_login(setup_client, full_name="Bob", email="bob@example.com")
         a_acc = open_account(setup_client, alice["headers"], account_type="checking")
         b_acc = open_account(setup_client, bob["headers"], account_type="checking")
         deposit_funds(setup_client, alice["headers"], a_acc["id"], "100.00")

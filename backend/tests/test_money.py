@@ -3,7 +3,6 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
-
 from app.core.money import format_cents_to_usd, parse_usd_to_cents
 
 

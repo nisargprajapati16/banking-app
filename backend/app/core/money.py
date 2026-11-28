@@ -41,7 +41,7 @@ def parse_usd_to_cents(raw: object) -> int:
     if not dec.is_finite():
         raise ValueError("Amount must be a finite number.")
 
-    if dec <= Decimal("0"):
+    if dec <= Decimal(0):
         raise ValueError("Amount must be greater than 0.00.")
 
     exponent = dec.as_tuple().exponent

@@ -10,7 +10,6 @@ from typing import Any
 import httpx
 import pytest
 
-
 DEFAULT_BASE_URL = "http://localhost:3000"
 DEFAULT_ADMIN_EMAIL = "admin@bank.local"
 DEFAULT_ADMIN_PASSWORD = "ChangeMeAdmin123"
@@ -37,7 +36,9 @@ def unique_key(prefix: str = "qa-idem") -> str:
 
 
 def new_http_client(timeout: float = 15.0) -> httpx.Client:
-    return httpx.Client(base_url=get_base_url(), timeout=timeout, follow_redirects=False)
+    return httpx.Client(
+        base_url=get_base_url(), timeout=timeout, follow_redirects=False
+    )
 
 
 def auth_headers(token: str) -> dict[str, str]:
@@ -45,12 +46,16 @@ def auth_headers(token: str) -> dict[str, str]:
 
 
 def assert_utc_timestamp(value: Any) -> None:
-    assert isinstance(value, str), f"Expected timestamp string, got {type(value)}: {value!r}"
+    assert isinstance(value, str), (
+        f"Expected timestamp string, got {type(value)}: {value!r}"
+    )
     assert ISO_UTC_RE.match(value), f"Expected UTC ISO-8601 ending in Z, got {value!r}"
 
 
 def assert_money_str(value: Any, expected: str | None = None) -> None:
-    assert isinstance(value, str), f"Expected 2-decimal money string, got {type(value)}: {value!r}"
+    assert isinstance(value, str), (
+        f"Expected 2-decimal money string, got {type(value)}: {value!r}"
+    )
     assert MONEY_2DP_RE.match(value), f"Expected exact 2-decimal string, got {value!r}"
     if expected is not None:
         assert value == expected, f"Expected amount {expected!r}, got {value!r}"
@@ -65,15 +70,27 @@ def assert_error_envelope(
         f"Expected HTTP {expected_status}, got {response.status_code}: {response.text}"
     )
     body = response.json()
-    assert isinstance(body, dict) and "error" in body, f"Missing 'error' envelope in {body!r}"
+    assert isinstance(body, dict) and "error" in body, (
+        f"Missing 'error' envelope in {body!r}"
+    )
     err = body["error"]
     assert isinstance(err, dict), f"Expected 'error' object, got {err!r}"
-    assert isinstance(err.get("code"), str) and err["code"], f"Missing error.code in {err!r}"
-    assert isinstance(err.get("message"), str) and err["message"], f"Missing error.message in {err!r}"
-    assert isinstance(err.get("details"), list), f"Expected error.details list in {err!r}"
+    assert isinstance(err.get("code"), str) and err["code"], (
+        f"Missing error.code in {err!r}"
+    )
+    assert isinstance(err.get("message"), str) and err["message"], (
+        f"Missing error.message in {err!r}"
+    )
+    assert isinstance(err.get("details"), list), (
+        f"Expected error.details list in {err!r}"
+    )
     if expected_codes is not None:
-        codes = {expected_codes} if isinstance(expected_codes, str) else set(expected_codes)
-        assert err["code"] in codes, f"Expected error code in {codes}, got {err['code']!r} ({err})"
+        codes = (
+            {expected_codes} if isinstance(expected_codes, str) else set(expected_codes)
+        )
+        assert err["code"] in codes, (
+            f"Expected error code in {codes}, got {err['code']!r} ({err})"
+        )
     return err
 
 
@@ -89,13 +106,19 @@ def register_customer(
         "/api/v1/auth/register",
         json={"full_name": full_name, "email": target_email, "password": password},
     )
-    assert resp.status_code == 201, f"Registration failed: {resp.status_code} {resp.text}"
+    assert resp.status_code == 201, (
+        f"Registration failed: {resp.status_code} {resp.text}"
+    )
     return resp.json()["user"]
 
 
 def login_user(client: httpx.Client, email: str, password: str) -> dict[str, Any]:
-    resp = client.post("/api/v1/auth/login", json={"email": email, "password": password})
-    assert resp.status_code == 200, f"Login failed for {email}: {resp.status_code} {resp.text}"
+    resp = client.post(
+        "/api/v1/auth/login", json={"email": email, "password": password}
+    )
+    assert resp.status_code == 200, (
+        f"Login failed for {email}: {resp.status_code} {resp.text}"
+    )
     return resp.json()
 
 
@@ -109,7 +132,9 @@ def open_account(
     if nickname is not None:
         payload["nickname"] = nickname
     resp = client.post("/api/v1/accounts", json=payload, headers=auth_headers(token))
-    assert resp.status_code == 201, f"Open account failed: {resp.status_code} {resp.text}"
+    assert resp.status_code == 201, (
+        f"Open account failed: {resp.status_code} {resp.text}"
+    )
     return resp.json()
 
 
@@ -117,7 +142,7 @@ def deposit_funds(
     client: httpx.Client,
     token: str,
     account_id: str,
-    amount: str | float | int,
+    amount: str | float,
     description: str | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {"amount": amount}
@@ -136,7 +161,7 @@ def withdraw_funds(
     client: httpx.Client,
     token: str,
     account_id: str,
-    amount: str | float | int,
+    amount: str | float,
     description: str | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {"amount": amount}
@@ -156,7 +181,7 @@ def execute_transfer(
     token: str,
     *,
     source_account_id: str,
-    amount: str | float | int,
+    amount: str | float,
     idempotency_key: str,
     destination_account_id: str | None = None,
     destination_account_number: str | None = None,
@@ -219,7 +244,9 @@ def fetch_audit_logs(
         params=params,
         headers=auth_headers(admin_token),
     )
-    assert resp.status_code == 200, f"Audit log fetch failed: {resp.status_code} {resp.text}"
+    assert resp.status_code == 200, (
+        f"Audit log fetch failed: {resp.status_code} {resp.text}"
+    )
     return resp.json()
 
 
@@ -252,9 +279,13 @@ def admin_token(admin_session: dict[str, Any]) -> str:
 def make_customer(http_client: httpx.Client):
     """Factory creating a freshly registered, logged-in customer with unique email."""
 
-    def _factory(full_name: str = "QA Customer", password: str = "SecurePass123") -> dict[str, Any]:
+    def _factory(
+        full_name: str = "QA Customer", password: str = "SecurePass123"
+    ) -> dict[str, Any]:
         email = unique_email()
-        user = register_customer(http_client, full_name=full_name, email=email, password=password)
+        user = register_customer(
+            http_client, full_name=full_name, email=email, password=password
+        )
         login_data = login_user(http_client, email, password)
         return {
             "email": email,

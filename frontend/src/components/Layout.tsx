@@ -1,19 +1,19 @@
-import { useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useState, type ReactNode } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const homePath = user?.role === 'admin' ? '/admin' : '/dashboard';
+  const homePath = user?.role === "admin" ? "/admin" : "/dashboard";
 
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
       await logout();
-      navigate('/login', { replace: true });
+      navigate("/login", { replace: true });
     } finally {
       setLoggingOut(false);
     }
@@ -22,8 +22,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
       isActive
-        ? 'bg-slate-900 text-white'
-        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+        ? "bg-slate-900 text-white"
+        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
     }`;
 
   return (
@@ -41,8 +41,11 @@ export function Layout({ children }: { children: ReactNode }) {
               <span>Apex Bank</span>
             </Link>
 
-            {user?.role === 'customer' && (
-              <nav className="flex items-center gap-1" aria-label="Customer navigation">
+            {user?.role === "customer" && (
+              <nav
+                className="flex items-center gap-1"
+                aria-label="Customer navigation"
+              >
                 <NavLink to="/dashboard" className={navLinkClass}>
                   Dashboard
                 </NavLink>
@@ -52,8 +55,11 @@ export function Layout({ children }: { children: ReactNode }) {
               </nav>
             )}
 
-            {user?.role === 'admin' && (
-              <nav className="flex items-center gap-1" aria-label="Admin navigation">
+            {user?.role === "admin" && (
+              <nav
+                className="flex items-center gap-1"
+                aria-label="Admin navigation"
+              >
                 <NavLink to="/admin" end className={navLinkClass}>
                   Accounts
                 </NavLink>
@@ -67,14 +73,16 @@ export function Layout({ children }: { children: ReactNode }) {
           {user && (
             <div className="flex items-center gap-3">
               <div className="hidden text-right sm:block">
-                <p className="text-sm font-medium text-slate-900">{user.full_name}</p>
+                <p className="text-sm font-medium text-slate-900">
+                  {user.full_name}
+                </p>
                 <p className="text-xs text-slate-500">{user.email}</p>
               </div>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${
-                  user.role === 'admin'
-                    ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
-                    : 'border-slate-200 bg-slate-100 text-slate-700'
+                  user.role === "admin"
+                    ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                    : "border-slate-200 bg-slate-100 text-slate-700"
                 }`}
               >
                 {user.role}
@@ -85,7 +93,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 disabled={loggingOut}
                 className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
-                {loggingOut ? 'Signing out...' : 'Logout'}
+                {loggingOut ? "Signing out..." : "Logout"}
               </button>
             </div>
           )}

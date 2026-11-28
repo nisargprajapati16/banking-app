@@ -1,4 +1,4 @@
-import { apiFetch } from './client';
+import { apiFetch } from "./client";
 import type {
   Account,
   AccountListResponse,
@@ -7,15 +7,15 @@ import type {
   DepositWithdrawResponse,
   TransactionListResponse,
   TransactionQueryParams,
-} from '../types/api';
+} from "../types/api";
 
 export function listAccounts(): Promise<AccountListResponse> {
-  return apiFetch<AccountListResponse>('/accounts');
+  return apiFetch<AccountListResponse>("/accounts");
 }
 
 export function createAccount(payload: CreateAccountRequest): Promise<Account> {
-  return apiFetch<Account>('/accounts', {
-    method: 'POST',
+  return apiFetch<Account>("/accounts", {
+    method: "POST",
     body: payload,
   });
 }
@@ -31,7 +31,7 @@ export function depositToAccount(
   return apiFetch<DepositWithdrawResponse>(
     `/accounts/${encodeURIComponent(accountId)}/deposit`,
     {
-      method: 'POST',
+      method: "POST",
       body: payload,
     },
   );
@@ -44,7 +44,7 @@ export function withdrawFromAccount(
   return apiFetch<DepositWithdrawResponse>(
     `/accounts/${encodeURIComponent(accountId)}/withdraw`,
     {
-      method: 'POST',
+      method: "POST",
       body: payload,
     },
   );
@@ -55,14 +55,15 @@ export function listAccountTransactions(
   params: TransactionQueryParams = {},
 ): Promise<TransactionListResponse> {
   const search = new URLSearchParams();
-  if (params.page !== undefined) search.set('page', String(params.page));
-  if (params.page_size !== undefined) search.set('page_size', String(params.page_size));
-  if (params.type) search.set('type', params.type);
-  if (params.start_date) search.set('start_date', params.start_date);
-  if (params.end_date) search.set('end_date', params.end_date);
+  if (params.page !== undefined) search.set("page", String(params.page));
+  if (params.page_size !== undefined)
+    search.set("page_size", String(params.page_size));
+  if (params.type) search.set("type", params.type);
+  if (params.start_date) search.set("start_date", params.start_date);
+  if (params.end_date) search.set("end_date", params.end_date);
 
   const qs = search.toString();
-  const suffix = qs ? `?${qs}` : '';
+  const suffix = qs ? `?${qs}` : "";
   return apiFetch<TransactionListResponse>(
     `/accounts/${encodeURIComponent(accountId)}/transactions${suffix}`,
   );

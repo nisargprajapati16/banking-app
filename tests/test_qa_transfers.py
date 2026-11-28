@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
-from decimal import Decimal
 import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 
 import httpx
-import pytest
-
 from conftest import (
     assert_error_envelope,
     assert_money_str,
@@ -57,13 +55,21 @@ def test_us_04_1_ac1_transfer_between_own_accounts_atomic_and_audited(
     assert_money_str(tr["source_balance_after"], "174.50")
     assert_utc_timestamp(tr["created_at"])
 
-    chk_after = http_client.get(f"/api/v1/accounts/{chk['id']}", headers=alice["headers"]).json()
-    sav_after = http_client.get(f"/api/v1/accounts/{sav['id']}", headers=alice["headers"]).json()
+    chk_after = http_client.get(
+        f"/api/v1/accounts/{chk['id']}", headers=alice["headers"]
+    ).json()
+    sav_after = http_client.get(
+        f"/api/v1/accounts/{sav['id']}", headers=alice["headers"]
+    ).json()
     assert_money_str(chk_after["balance"], "174.50")
     assert_money_str(sav_after["balance"], "225.50")
 
-    chk_txs = http_client.get(f"/api/v1/accounts/{chk['id']}/transactions", headers=alice["headers"]).json()["items"]
-    sav_txs = http_client.get(f"/api/v1/accounts/{sav['id']}/transactions", headers=alice["headers"]).json()["items"]
+    chk_txs = http_client.get(
+        f"/api/v1/accounts/{chk['id']}/transactions", headers=alice["headers"]
+    ).json()["items"]
+    sav_txs = http_client.get(
+        f"/api/v1/accounts/{sav['id']}/transactions", headers=alice["headers"]
+    ).json()["items"]
     out_tx = next(t for t in chk_txs if t["transfer_id"] == tr["id"])
     in_tx = next(t for t in sav_txs if t["transfer_id"] == tr["id"])
     assert out_tx["transaction_type"] == "transfer_out"
@@ -108,11 +114,15 @@ def test_us_04_1_ac2_cross_customer_transfer_by_account_number(
     )
     assert res["transfer"]["destination_account_id"] == bob_acc["id"]
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{alice_acc['id']}", headers=alice["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{alice_acc['id']}", headers=alice["headers"]
+        ).json()["balance"],
         "125.00",
     )
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{bob_acc['id']}", headers=bob["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{bob_acc['id']}", headers=bob["headers"]
+        ).json()["balance"],
         "125.00",
     )
 
@@ -135,7 +145,11 @@ def test_us_04_1_ac3_to_ac8_transfer_rejections_and_atomicity(
     # AC-3: Same-account transfer
     same_resp = http_client.post(
         "/api/v1/transfers",
-        json={"source_account_id": a1["id"], "destination_account_id": a1["id"], "amount": "10.00"},
+        json={
+            "source_account_id": a1["id"],
+            "destination_account_id": a1["id"],
+            "amount": "10.00",
+        },
         headers={**alice["headers"], "Idempotency-Key": unique_key("same")},
     )
     assert_error_envelope(same_resp, 422, "SAME_ACCOUNT_TRANSFER")
@@ -143,7 +157,11 @@ def test_us_04_1_ac3_to_ac8_transfer_rejections_and_atomicity(
     # AC-4: Insufficient funds (40.01 > 40.00)
     insuff_resp = http_client.post(
         "/api/v1/transfers",
-        json={"source_account_id": a1["id"], "destination_account_id": a2["id"], "amount": "40.01"},
+        json={
+            "source_account_id": a1["id"],
+            "destination_account_id": a2["id"],
+            "amount": "40.01",
+        },
         headers={**alice["headers"], "Idempotency-Key": unique_key("insuff")},
     )
     assert_error_envelope(insuff_resp, 409, "INSUFFICIENT_FUNDS")
@@ -152,7 +170,11 @@ def test_us_04_1_ac3_to_ac8_transfer_rejections_and_atomicity(
     freeze_account_as_admin(http_client, admin_token, a2["id"], "Freeze destination")
     frozen_dest_resp = http_client.post(
         "/api/v1/transfers",
-        json={"source_account_id": a1["id"], "destination_account_id": a2["id"], "amount": "10.00"},
+        json={
+            "source_account_id": a1["id"],
+            "destination_account_id": a2["id"],
+            "amount": "10.00",
+        },
         headers={**alice["headers"], "Idempotency-Key": unique_key("fdest")},
     )
     assert_error_envelope(frozen_dest_resp, 409, "ACCOUNT_FROZEN")
@@ -161,7 +183,11 @@ def test_us_04_1_ac3_to_ac8_transfer_rejections_and_atomicity(
     freeze_account_as_admin(http_client, admin_token, a1["id"], "Freeze source")
     frozen_src_resp = http_client.post(
         "/api/v1/transfers",
-        json={"source_account_id": a1["id"], "destination_account_id": b1["id"], "amount": "10.00"},
+        json={
+            "source_account_id": a1["id"],
+            "destination_account_id": b1["id"],
+            "amount": "10.00",
+        },
         headers={**alice["headers"], "Idempotency-Key": unique_key("fsrc")},
     )
     assert_error_envelope(frozen_src_resp, 409, "ACCOUNT_FROZEN")
@@ -169,7 +195,11 @@ def test_us_04_1_ac3_to_ac8_transfer_rejections_and_atomicity(
     # AC-6: Source owned by another user
     foreign_resp = http_client.post(
         "/api/v1/transfers",
-        json={"source_account_id": b1["id"], "destination_account_id": a1["id"], "amount": "10.00"},
+        json={
+            "source_account_id": b1["id"],
+            "destination_account_id": a1["id"],
+            "amount": "10.00",
+        },
         headers={**alice["headers"], "Idempotency-Key": unique_key("foreign")},
     )
     assert_error_envelope(foreign_resp, 403, "ACCOUNT_OWNERSHIP_REQUIRED")
@@ -178,7 +208,11 @@ def test_us_04_1_ac3_to_ac8_transfer_rejections_and_atomicity(
     for bad_amount in ["0.00", "-1.00", "10.123"]:
         r = http_client.post(
             "/api/v1/transfers",
-            json={"source_account_id": a1["id"], "destination_account_id": b1["id"], "amount": bad_amount},
+            json={
+                "source_account_id": a1["id"],
+                "destination_account_id": b1["id"],
+                "amount": bad_amount,
+            },
             headers={**alice["headers"], "Idempotency-Key": unique_key("badamt")},
         )
         assert_error_envelope(r, 422, {"INVALID_AMOUNT", "VALIDATION_ERROR"})
@@ -197,22 +231,32 @@ def test_us_04_1_ac3_to_ac8_transfer_rejections_and_atomicity(
 
     missing_dest = http_client.post(
         "/api/v1/transfers",
-        json={"source_account_id": a1["id"], "destination_account_id": str(uuid.uuid4()), "amount": "5.00"},
+        json={
+            "source_account_id": a1["id"],
+            "destination_account_id": str(uuid.uuid4()),
+            "amount": "5.00",
+        },
         headers={**alice["headers"], "Idempotency-Key": unique_key("missing")},
     )
     assert_error_envelope(missing_dest, 404, "ACCOUNT_NOT_FOUND")
 
     # AC-8: Conservation — none of the rejected transfers mutated any balance
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{a1['id']}", headers=alice["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{a1['id']}", headers=alice["headers"]
+        ).json()["balance"],
         "40.00",
     )
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{a2['id']}", headers=alice["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{a2['id']}", headers=alice["headers"]
+        ).json()["balance"],
         "100.00",
     )
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{b1['id']}", headers=bob["headers"]).json()["balance"],
+        http_client.get(f"/api/v1/accounts/{b1['id']}", headers=bob["headers"]).json()[
+            "balance"
+        ],
         "500.00",
     )
 
@@ -271,14 +315,20 @@ def test_us_04_2_ac1_to_ac4_idempotency_replay_conflict_isolation_and_missing_ke
     assert replay["idempotent_replay"] is True
 
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{a1['id']}", headers=alice["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{a1['id']}", headers=alice["headers"]
+        ).json()["balance"],
         "140.00",
     )
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{a2['id']}", headers=alice["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{a2['id']}", headers=alice["headers"]
+        ).json()["balance"],
         "110.00",
     )
-    a1_txs = http_client.get(f"/api/v1/accounts/{a1['id']}/transactions", headers=alice["headers"]).json()["items"]
+    a1_txs = http_client.get(
+        f"/api/v1/accounts/{a1['id']}/transactions", headers=alice["headers"]
+    ).json()["items"]
     assert sum(1 for t in a1_txs if t["transfer_id"] == first["transfer"]["id"]) == 1
 
     # AC-2: Reuse same key with different amount or destination -> 409 IDEMPOTENCY_KEY_CONFLICT
@@ -318,7 +368,9 @@ def test_us_04_2_ac1_to_ac4_idempotency_replay_conflict_isolation_and_missing_ke
     assert bob_res["idempotent_replay"] is False
     assert bob_res["transfer"]["id"] != first["transfer"]["id"]
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{b2['id']}", headers=bob["headers"]).json()["balance"],
+        http_client.get(f"/api/v1/accounts/{b2['id']}", headers=bob["headers"]).json()[
+            "balance"
+        ],
         "25.00",
     )
 
@@ -326,7 +378,11 @@ def test_us_04_2_ac1_to_ac4_idempotency_replay_conflict_isolation_and_missing_ke
     for bad_headers in [alice["headers"], {**alice["headers"], "Idempotency-Key": ""}]:
         resp = http_client.post(
             "/api/v1/transfers",
-            json={"source_account_id": a1["id"], "destination_account_id": a2["id"], "amount": "5.00"},
+            json={
+                "source_account_id": a1["id"],
+                "destination_account_id": a2["id"],
+                "amount": "5.00",
+            },
             headers=bad_headers,
         )
         assert_error_envelope(resp, 422, "IDEMPOTENCY_KEY_REQUIRED")
@@ -357,9 +413,16 @@ def test_us_04_3_ac1_concurrent_double_spend_prevention(
                     "destination_account_id": dest_id,
                     "amount": "75.00",
                 },
-                headers={**auth_headers(alice["token"]), "Idempotency-Key": unique_key("ds")},
+                headers={
+                    **auth_headers(alice["token"]),
+                    "Idempotency-Key": unique_key("ds"),
+                },
             )
-            code = None if resp.status_code == 201 else resp.json().get("error", {}).get("code")
+            code = (
+                None
+                if resp.status_code == 201
+                else resp.json().get("error", {}).get("code")
+            )
             return resp.status_code, code, dest_id
 
     with ThreadPoolExecutor(max_workers=len(targets)) as pool:
@@ -372,9 +435,21 @@ def test_us_04_3_ac1_concurrent_double_spend_prevention(
         f"Unexpected failures: {losses}"
     )
 
-    src_bal = Decimal(http_client.get(f"/api/v1/accounts/{src['id']}", headers=alice["headers"]).json()["balance"])
-    da_bal = Decimal(http_client.get(f"/api/v1/accounts/{dest_a['id']}", headers=alice["headers"]).json()["balance"])
-    db_bal = Decimal(http_client.get(f"/api/v1/accounts/{dest_b['id']}", headers=bob["headers"]).json()["balance"])
+    src_bal = Decimal(
+        http_client.get(
+            f"/api/v1/accounts/{src['id']}", headers=alice["headers"]
+        ).json()["balance"]
+    )
+    da_bal = Decimal(
+        http_client.get(
+            f"/api/v1/accounts/{dest_a['id']}", headers=alice["headers"]
+        ).json()["balance"]
+    )
+    db_bal = Decimal(
+        http_client.get(
+            f"/api/v1/accounts/{dest_b['id']}", headers=bob["headers"]
+        ).json()["balance"]
+    )
 
     assert src_bal == Decimal("25.00")
     assert da_bal + db_bal == Decimal("75.00")
@@ -420,14 +495,20 @@ def test_us_04_3_ac2_concurrent_same_idempotency_key_race(
     assert len(transfer_ids) == 1
 
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{src['id']}", headers=alice["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{src['id']}", headers=alice["headers"]
+        ).json()["balance"],
         "40.00",
     )
     assert_money_str(
-        http_client.get(f"/api/v1/accounts/{dest['id']}", headers=alice["headers"]).json()["balance"],
+        http_client.get(
+            f"/api/v1/accounts/{dest['id']}", headers=alice["headers"]
+        ).json()["balance"],
         "60.00",
     )
-    src_txs = http_client.get(f"/api/v1/accounts/{src['id']}/transactions", headers=alice["headers"]).json()["items"]
+    src_txs = http_client.get(
+        f"/api/v1/accounts/{src['id']}/transactions", headers=alice["headers"]
+    ).json()["items"]
     assert sum(1 for t in src_txs if t["transaction_type"] == "transfer_out") == 1
 
 
@@ -450,12 +531,18 @@ def test_us_04_3_ac3_bidirectional_simultaneous_transfers_without_deadlock(
             barrier.wait(timeout=10.0)
             return client.post(
                 "/api/v1/transfers",
-                json={"source_account_id": src_id, "destination_account_id": dst_id, "amount": amt},
+                json={
+                    "source_account_id": src_id,
+                    "destination_account_id": dst_id,
+                    "amount": amt,
+                },
                 headers={**auth_headers(token), "Idempotency-Key": unique_key("bidir")},
             )
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        f1 = pool.submit(_run_transfer, alice["token"], a_acc["id"], b_acc["id"], "30.00")
+        f1 = pool.submit(
+            _run_transfer, alice["token"], a_acc["id"], b_acc["id"], "30.00"
+        )
         f2 = pool.submit(_run_transfer, bob["token"], b_acc["id"], a_acc["id"], "20.00")
         r1 = f1.result(timeout=25.0)
         r2 = f2.result(timeout=25.0)
@@ -463,8 +550,14 @@ def test_us_04_3_ac3_bidirectional_simultaneous_transfers_without_deadlock(
     assert r1.status_code == 201, r1.text
     assert r2.status_code == 201, r2.text
 
-    a_final = http_client.get(f"/api/v1/accounts/{a_acc['id']}", headers=alice["headers"]).json()
-    b_final = http_client.get(f"/api/v1/accounts/{b_acc['id']}", headers=bob["headers"]).json()
+    a_final = http_client.get(
+        f"/api/v1/accounts/{a_acc['id']}", headers=alice["headers"]
+    ).json()
+    b_final = http_client.get(
+        f"/api/v1/accounts/{b_acc['id']}", headers=bob["headers"]
+    ).json()
     assert_money_str(a_final["balance"], "90.00")
     assert_money_str(b_final["balance"], "110.00")
-    assert Decimal(a_final["balance"]) + Decimal(b_final["balance"]) == Decimal("200.00")
+    assert Decimal(a_final["balance"]) + Decimal(b_final["balance"]) == Decimal(
+        "200.00"
+    )

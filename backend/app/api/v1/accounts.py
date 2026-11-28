@@ -119,9 +119,7 @@ def list_account_transactions(
     request: Request,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
-    tx_type: Literal[
-        "deposit", "withdrawal", "transfer_out", "transfer_in", "transfer"
-    ]
+    tx_type: Literal["deposit", "withdrawal", "transfer_out", "transfer_in", "transfer"]
     | None = Query(default=None, alias="type"),
     start_date: str | None = Query(default=None),
     end_date: str | None = Query(default=None),

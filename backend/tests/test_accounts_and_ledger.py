@@ -3,9 +3,9 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
+from app.db.connection import DatabaseManager
 from fastapi.testclient import TestClient
 
-from app.db.connection import DatabaseManager
 from tests.conftest import (
     deposit_funds,
     open_account,
@@ -82,9 +82,7 @@ def test_open_list_and_get_accounts_with_isolation(
         headers=admin["headers"],
     )
     assert freeze_resp.status_code == 200
-    own_frozen = client.get(
-        f"/api/v1/accounts/{acc1['id']}", headers=alice["headers"]
-    )
+    own_frozen = client.get(f"/api/v1/accounts/{acc1['id']}", headers=alice["headers"])
     assert own_frozen.status_code == 200
     assert own_frozen.json()["status"] == "frozen"
 

@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { listAccounts } from '../api/accounts';
-import { ApiClientError } from '../api/client';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { Layout } from '../components/Layout';
-import { OpenAccountModal } from '../components/OpenAccountModal';
-import { StatusBadge } from '../components/StatusBadge';
-import type { Account } from '../types/api';
-import { formatDateTime, formatUsd } from '../utils/format';
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { listAccounts } from "../api/accounts";
+import { ApiClientError } from "../api/client";
+import { ErrorBanner } from "../components/ErrorBanner";
+import { Layout } from "../components/Layout";
+import { OpenAccountModal } from "../components/OpenAccountModal";
+import { StatusBadge } from "../components/StatusBadge";
+import type { Account } from "../types/api";
+import { formatDateTime, formatUsd } from "../utils/format";
 
 export function DashboardPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -25,7 +25,7 @@ export function DashboardPage() {
       if (err instanceof ApiClientError) {
         setError(err);
       } else {
-        setError('Unable to load your accounts.');
+        setError("Unable to load your accounts.");
       }
     } finally {
       setLoading(false);
@@ -50,7 +50,8 @@ export function DashboardPage() {
               Your Bank Accounts
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Manage checking and savings accounts, balances, and recent activity.
+              Manage checking and savings accounts, balances, and recent
+              activity.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -111,7 +112,8 @@ export function DashboardPage() {
                         {acc.account_type}
                       </span>
                       <h2 className="mt-0.5 text-base font-semibold text-slate-900">
-                        {acc.nickname || `${acc.account_type === 'checking' ? 'Checking' : 'Savings'} Account`}
+                        {acc.nickname ||
+                          `${acc.account_type === "checking" ? "Checking" : "Savings"} Account`}
                       </h2>
                     </div>
                     <StatusBadge status={acc.status} />
@@ -122,7 +124,9 @@ export function DashboardPage() {
                   </p>
 
                   <div className="mt-5">
-                    <p className="text-xs text-slate-500">Available Balance ({acc.currency})</p>
+                    <p className="text-xs text-slate-500">
+                      Available Balance ({acc.currency})
+                    </p>
                     <p className="mt-0.5 text-2xl font-bold tabular-nums text-slate-900">
                       {formatUsd(acc.balance)}
                     </p>
@@ -131,7 +135,7 @@ export function DashboardPage() {
 
                 <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3">
                   <span className="text-xs text-slate-400">
-                    Opened {formatDateTime(acc.created_at).split(',')[0]}
+                    Opened {formatDateTime(acc.created_at).split(",")[0]}
                   </span>
                   <Link
                     to={`/accounts/${acc.id}`}

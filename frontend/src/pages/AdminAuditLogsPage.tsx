@@ -1,32 +1,32 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { listAuditLogs } from '../api/admin';
-import { ApiClientError } from '../api/client';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { Layout } from '../components/Layout';
-import { Pagination } from '../components/Pagination';
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { listAuditLogs } from "../api/admin";
+import { ApiClientError } from "../api/client";
+import { ErrorBanner } from "../components/ErrorBanner";
+import { Layout } from "../components/Layout";
+import { Pagination } from "../components/Pagination";
 import type {
   AuditAction,
   AuditLogItem,
   AuditOutcome,
   PaginationMeta,
-} from '../types/api';
-import { formatDateTime } from '../utils/format';
+} from "../types/api";
+import { formatDateTime } from "../utils/format";
 
 const AUDIT_ACTIONS: AuditAction[] = [
-  'user_registered',
-  'login_succeeded',
-  'login_failed',
-  'logout',
-  'account_created',
-  'deposit_succeeded',
-  'deposit_failed',
-  'withdrawal_succeeded',
-  'withdrawal_failed',
-  'transfer_succeeded',
-  'transfer_failed',
-  'account_frozen',
-  'account_unfrozen',
-  'access_denied',
+  "user_registered",
+  "login_succeeded",
+  "login_failed",
+  "logout",
+  "account_created",
+  "deposit_succeeded",
+  "deposit_failed",
+  "withdrawal_succeeded",
+  "withdrawal_failed",
+  "transfer_succeeded",
+  "transfer_failed",
+  "account_frozen",
+  "account_unfrozen",
+  "access_denied",
 ];
 
 export function AdminAuditLogsPage() {
@@ -40,28 +40,28 @@ export function AdminAuditLogsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiClientError | string | null>(null);
 
-  const [actionInput, setActionInput] = useState<AuditAction | ''>('');
-  const [outcomeInput, setOutcomeInput] = useState<AuditOutcome | ''>('');
-  const [actorIdInput, setActorIdInput] = useState('');
-  const [targetIdInput, setTargetIdInput] = useState('');
-  const [startDateInput, setStartDateInput] = useState('');
-  const [endDateInput, setEndDateInput] = useState('');
+  const [actionInput, setActionInput] = useState<AuditAction | "">("");
+  const [outcomeInput, setOutcomeInput] = useState<AuditOutcome | "">("");
+  const [actorIdInput, setActorIdInput] = useState("");
+  const [targetIdInput, setTargetIdInput] = useState("");
+  const [startDateInput, setStartDateInput] = useState("");
+  const [endDateInput, setEndDateInput] = useState("");
 
   const [appliedFilters, setAppliedFilters] = useState<{
-    action: AuditAction | '';
-    outcome: AuditOutcome | '';
+    action: AuditAction | "";
+    outcome: AuditOutcome | "";
     actor_id: string;
     target_id: string;
     start_date: string;
     end_date: string;
     page: number;
   }>({
-    action: '',
-    outcome: '',
-    actor_id: '',
-    target_id: '',
-    start_date: '',
-    end_date: '',
+    action: "",
+    outcome: "",
+    actor_id: "",
+    target_id: "",
+    start_date: "",
+    end_date: "",
     page: 1,
   });
 
@@ -85,7 +85,7 @@ export function AdminAuditLogsPage() {
       if (err instanceof ApiClientError) {
         setError(err);
       } else {
-        setError('Unable to load audit logs.');
+        setError("Unable to load audit logs.");
       }
     } finally {
       setLoading(false);
@@ -110,19 +110,19 @@ export function AdminAuditLogsPage() {
   };
 
   const handleReset = () => {
-    setActionInput('');
-    setOutcomeInput('');
-    setActorIdInput('');
-    setTargetIdInput('');
-    setStartDateInput('');
-    setEndDateInput('');
+    setActionInput("");
+    setOutcomeInput("");
+    setActorIdInput("");
+    setTargetIdInput("");
+    setStartDateInput("");
+    setEndDateInput("");
     setAppliedFilters({
-      action: '',
-      outcome: '',
-      actor_id: '',
-      target_id: '',
-      start_date: '',
-      end_date: '',
+      action: "",
+      outcome: "",
+      actor_id: "",
+      target_id: "",
+      start_date: "",
+      end_date: "",
       page: 1,
     });
   };
@@ -135,7 +135,8 @@ export function AdminAuditLogsPage() {
             Security &amp; Compliance Audit Logs
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Immutable chronological record of authentication, ledger operations, access denials, and administrative actions.
+            Immutable chronological record of authentication, ledger operations,
+            access denials, and administrative actions.
           </p>
         </div>
 
@@ -156,7 +157,9 @@ export function AdminAuditLogsPage() {
               <select
                 id="audit-action"
                 value={actionInput}
-                onChange={(e) => setActionInput(e.target.value as AuditAction | '')}
+                onChange={(e) =>
+                  setActionInput(e.target.value as AuditAction | "")
+                }
                 className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               >
                 <option value="">All Actions</option>
@@ -178,7 +181,9 @@ export function AdminAuditLogsPage() {
               <select
                 id="audit-outcome"
                 value={outcomeInput}
-                onChange={(e) => setOutcomeInput(e.target.value as AuditOutcome | '')}
+                onChange={(e) =>
+                  setOutcomeInput(e.target.value as AuditOutcome | "")
+                }
                 className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               >
                 <option value="">All Outcomes</option>
@@ -293,7 +298,10 @@ export function AdminAuditLogsPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
                   {logs.map((item) => (
-                    <tr key={item.id} className="align-top hover:bg-slate-50/70">
+                    <tr
+                      key={item.id}
+                      className="align-top hover:bg-slate-50/70"
+                    >
                       <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
                         {formatDateTime(item.created_at)}
                       </td>
@@ -303,9 +311,9 @@ export function AdminAuditLogsPage() {
                       <td className="whitespace-nowrap px-4 py-3">
                         <span
                           className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium capitalize ${
-                            item.outcome === 'success'
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                              : 'border-rose-200 bg-rose-50 text-rose-700'
+                            item.outcome === "success"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-rose-200 bg-rose-50 text-rose-700"
                           }`}
                         >
                           {item.outcome}
@@ -313,7 +321,7 @@ export function AdminAuditLogsPage() {
                       </td>
                       <td className="px-4 py-3 text-xs">
                         <div className="font-medium capitalize text-slate-800">
-                          {item.actor_role || 'anonymous'}
+                          {item.actor_role || "anonymous"}
                         </div>
                         {item.actor_user_id && (
                           <div className="font-mono text-[11px] text-slate-500">
@@ -338,7 +346,8 @@ export function AdminAuditLogsPage() {
                         )}
                       </td>
                       <td className="max-w-xs px-4 py-3">
-                        {item.metadata && Object.keys(item.metadata).length > 0 ? (
+                        {item.metadata &&
+                        Object.keys(item.metadata).length > 0 ? (
                           <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-2 font-mono text-[11px] text-slate-700">
                             {JSON.stringify(item.metadata, null, 2)}
                           </pre>

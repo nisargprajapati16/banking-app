@@ -1,29 +1,29 @@
-import { useState, type FormEvent } from 'react';
-import { depositToAccount, withdrawFromAccount } from '../api/accounts';
-import { ApiClientError } from '../api/client';
-import type { Account, DepositWithdrawResponse } from '../types/api';
-import { formatUsd, validateAmountInput } from '../utils/format';
-import { ErrorBanner } from './ErrorBanner';
+import { useState, type FormEvent } from "react";
+import { depositToAccount, withdrawFromAccount } from "../api/accounts";
+import { ApiClientError } from "../api/client";
+import type { Account, DepositWithdrawResponse } from "../types/api";
+import { formatUsd, validateAmountInput } from "../utils/format";
+import { ErrorBanner } from "./ErrorBanner";
 
 interface DepositWithdrawFormProps {
   account: Account;
   onSuccess: (response: DepositWithdrawResponse) => void;
 }
 
-type OperationMode = 'deposit' | 'withdraw';
+type OperationMode = "deposit" | "withdraw";
 
 export function DepositWithdrawForm({
   account,
   onSuccess,
 }: DepositWithdrawFormProps) {
-  const [mode, setMode] = useState<OperationMode>('deposit');
-  const [amount, setAmount] = useState('');
-  const [description, setDescription] = useState('');
+  const [mode, setMode] = useState<OperationMode>("deposit");
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiClientError | string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const isFrozen = account.status === 'frozen';
+  const isFrozen = account.status === "frozen";
 
   const handleModeChange = (nextMode: OperationMode) => {
     setMode(nextMode);
@@ -37,7 +37,9 @@ export function DepositWithdrawForm({
     setSuccessMsg(null);
 
     if (isFrozen) {
-      setError('This account is frozen. Deposits and withdrawals are disabled.');
+      setError(
+        "This account is frozen. Deposits and withdrawals are disabled.",
+      );
       return;
     }
 
@@ -49,7 +51,7 @@ export function DepositWithdrawForm({
 
     const trimmedDesc = description.trim();
     if (trimmedDesc.length > 255) {
-      setError('Description must be 255 characters or fewer.');
+      setError("Description must be 255 characters or fewer.");
       return;
     }
 
@@ -60,14 +62,14 @@ export function DepositWithdrawForm({
         ...(trimmedDesc ? { description: trimmedDesc } : {}),
       };
       const result =
-        mode === 'deposit'
+        mode === "deposit"
           ? await depositToAccount(account.id, payload)
           : await withdrawFromAccount(account.id, payload);
 
-      setAmount('');
-      setDescription('');
+      setAmount("");
+      setDescription("");
       setSuccessMsg(
-        `${mode === 'deposit' ? 'Deposit' : 'Withdrawal'} of ${formatUsd(
+        `${mode === "deposit" ? "Deposit" : "Withdrawal"} of ${formatUsd(
           result.transaction.amount,
         )} succeeded. Updated balance: ${formatUsd(result.account.balance)}.`,
       );
@@ -76,7 +78,7 @@ export function DepositWithdrawForm({
       if (err instanceof ApiClientError) {
         setError(err);
       } else {
-        setError('Transaction failed. Please try again.');
+        setError("Transaction failed. Please try again.");
       }
     } finally {
       setSubmitting(false);
@@ -92,22 +94,22 @@ export function DepositWithdrawForm({
         <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5">
           <button
             type="button"
-            onClick={() => handleModeChange('deposit')}
+            onClick={() => handleModeChange("deposit")}
             className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-              mode === 'deposit'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+              mode === "deposit"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             Deposit
           </button>
           <button
             type="button"
-            onClick={() => handleModeChange('withdraw')}
+            onClick={() => handleModeChange("withdraw")}
             className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-              mode === 'withdraw'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+              mode === "withdraw"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             Withdraw
@@ -117,8 +119,9 @@ export function DepositWithdrawForm({
 
       {isFrozen && (
         <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          This account is currently <span className="font-semibold">frozen</span>.
-          Deposits and withdrawals are disabled until an administrator unfreezes it.
+          This account is currently{" "}
+          <span className="font-semibold">frozen</span>. Deposits and
+          withdrawals are disabled until an administrator unfreezes it.
         </div>
       )}
 
@@ -161,7 +164,8 @@ export function DepositWithdrawForm({
               htmlFor="dw-description"
               className="block text-sm font-medium text-slate-700"
             >
-              Description <span className="font-normal text-slate-500">(optional)</span>
+              Description{" "}
+              <span className="font-normal text-slate-500">(optional)</span>
             </label>
             <input
               id="dw-description"
@@ -170,7 +174,9 @@ export function DepositWithdrawForm({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={isFrozen || submitting}
-              placeholder={mode === 'deposit' ? 'e.g., Paycheck' : 'e.g., ATM Cash'}
+              placeholder={
+                mode === "deposit" ? "e.g., Paycheck" : "e.g., ATM Cash"
+              }
               className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
             />
           </div>
@@ -183,10 +189,10 @@ export function DepositWithdrawForm({
             className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting
-              ? 'Processing...'
-              : mode === 'deposit'
-                ? 'Submit Deposit'
-                : 'Submit Withdrawal'}
+              ? "Processing..."
+              : mode === "deposit"
+                ? "Submit Deposit"
+                : "Submit Withdrawal"}
           </button>
         </div>
       </form>

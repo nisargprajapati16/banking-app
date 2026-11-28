@@ -1,18 +1,18 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { listAdminAccounts } from '../api/admin';
-import { ApiClientError } from '../api/client';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { FreezeActionModal } from '../components/FreezeActionModal';
-import { Layout } from '../components/Layout';
-import { Pagination } from '../components/Pagination';
-import { StatusBadge } from '../components/StatusBadge';
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { listAdminAccounts } from "../api/admin";
+import { ApiClientError } from "../api/client";
+import { ErrorBanner } from "../components/ErrorBanner";
+import { FreezeActionModal } from "../components/FreezeActionModal";
+import { Layout } from "../components/Layout";
+import { Pagination } from "../components/Pagination";
+import { StatusBadge } from "../components/StatusBadge";
 import type {
   AccountStatus,
   AccountType,
   AdminAccount,
   PaginationMeta,
-} from '../types/api';
-import { formatDateTime, formatUsd } from '../utils/format';
+} from "../types/api";
+import { formatDateTime, formatUsd } from "../utils/format";
 
 export function AdminAccountsPage() {
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
@@ -25,24 +25,26 @@ export function AdminAccountsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiClientError | string | null>(null);
 
-  const [searchInput, setSearchInput] = useState('');
-  const [statusInput, setStatusInput] = useState<AccountStatus | ''>('');
-  const [typeInput, setTypeInput] = useState<AccountType | ''>('');
+  const [searchInput, setSearchInput] = useState("");
+  const [statusInput, setStatusInput] = useState<AccountStatus | "">("");
+  const [typeInput, setTypeInput] = useState<AccountType | "">("");
 
   const [appliedFilters, setAppliedFilters] = useState<{
     search: string;
-    status: AccountStatus | '';
-    account_type: AccountType | '';
+    status: AccountStatus | "";
+    account_type: AccountType | "";
     page: number;
   }>({
-    search: '',
-    status: '',
-    account_type: '',
+    search: "",
+    status: "",
+    account_type: "",
     page: 1,
   });
 
   const [modalAccount, setModalAccount] = useState<AdminAccount | null>(null);
-  const [modalAction, setModalAction] = useState<'freeze' | 'unfreeze' | null>(null);
+  const [modalAction, setModalAction] = useState<"freeze" | "unfreeze" | null>(
+    null,
+  );
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);
@@ -61,7 +63,7 @@ export function AdminAccountsPage() {
       if (err instanceof ApiClientError) {
         setError(err);
       } else {
-        setError('Unable to load system accounts.');
+        setError("Unable to load system accounts.");
       }
     } finally {
       setLoading(false);
@@ -83,13 +85,13 @@ export function AdminAccountsPage() {
   };
 
   const handleResetFilters = () => {
-    setSearchInput('');
-    setStatusInput('');
-    setTypeInput('');
+    setSearchInput("");
+    setStatusInput("");
+    setTypeInput("");
     setAppliedFilters({
-      search: '',
-      status: '',
-      account_type: '',
+      search: "",
+      status: "",
+      account_type: "",
       page: 1,
     });
   };
@@ -110,7 +112,8 @@ export function AdminAccountsPage() {
             Account Administration
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Inspect customer bank accounts and freeze or unfreeze accounts with audited reasons.
+            Inspect customer bank accounts and freeze or unfreeze accounts with
+            audited reasons.
           </p>
         </div>
 
@@ -149,7 +152,9 @@ export function AdminAccountsPage() {
               <select
                 id="admin-status"
                 value={statusInput}
-                onChange={(e) => setStatusInput(e.target.value as AccountStatus | '')}
+                onChange={(e) =>
+                  setStatusInput(e.target.value as AccountStatus | "")
+                }
                 className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               >
                 <option value="">All Statuses</option>
@@ -168,7 +173,9 @@ export function AdminAccountsPage() {
               <select
                 id="admin-type"
                 value={typeInput}
-                onChange={(e) => setTypeInput(e.target.value as AccountType | '')}
+                onChange={(e) =>
+                  setTypeInput(e.target.value as AccountType | "")
+                }
                 className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               >
                 <option value="">All Types</option>
@@ -224,14 +231,16 @@ export function AdminAccountsPage() {
                         </div>
                         <div className="mt-0.5 text-xs capitalize text-slate-500">
                           {acc.account_type}
-                          {acc.nickname ? ` • ${acc.nickname}` : ''}
+                          {acc.nickname ? ` • ${acc.nickname}` : ""}
                         </div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-slate-900">
                           {acc.owner.full_name}
                         </div>
-                        <div className="text-xs text-slate-500">{acc.owner.email}</div>
+                        <div className="text-xs text-slate-500">
+                          {acc.owner.email}
+                        </div>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <StatusBadge status={acc.status} />
@@ -243,12 +252,12 @@ export function AdminAccountsPage() {
                         {formatDateTime(acc.updated_at)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        {acc.status === 'active' ? (
+                        {acc.status === "active" ? (
                           <button
                             type="button"
                             onClick={() => {
                               setModalAccount(acc);
-                              setModalAction('freeze');
+                              setModalAction("freeze");
                             }}
                             className="rounded-md border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
                           >
@@ -259,7 +268,7 @@ export function AdminAccountsPage() {
                             type="button"
                             onClick={() => {
                               setModalAccount(acc);
-                              setModalAction('unfreeze');
+                              setModalAction("unfreeze");
                             }}
                             className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
                           >

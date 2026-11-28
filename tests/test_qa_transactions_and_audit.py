@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import httpx
-import pytest
-
 from conftest import (
     assert_error_envelope,
     assert_money_str,
@@ -74,7 +72,9 @@ def test_us_05_1_ac1_to_ac5_paginated_history_newest_first_and_guards(
     )
     assert p3.status_code == 200
     d3 = p3.json()
-    assert [x["description"] for x in d3["items"]] == [f"Deposit #{i}" for i in range(5, 0, -1)]
+    assert [x["description"] for x in d3["items"]] == [
+        f"Deposit #{i}" for i in range(5, 0, -1)
+    ]
 
     p4 = http_client.get(
         f"/api/v1/accounts/{acc['id']}/transactions",
@@ -105,7 +105,9 @@ def test_us_05_1_ac1_to_ac5_paginated_history_newest_first_and_guards(
 
     # AC-5: Non-existent account (404) and unauthenticated (401)
     assert_error_envelope(
-        http_client.get(f"/api/v1/accounts/{uuid.uuid4()}/transactions", headers=alice["headers"]),
+        http_client.get(
+            f"/api/v1/accounts/{uuid.uuid4()}/transactions", headers=alice["headers"]
+        ),
         404,
         "ACCOUNT_NOT_FOUND",
     )
@@ -202,14 +204,18 @@ def test_us_05_2_ac1_to_ac4_filter_by_type_and_date_range(
     server_date = d1["transaction"]["created_at"][:10]
     combined = http_client.get(
         f"/api/v1/accounts/{a1['id']}/transactions",
-        params={"type": "withdrawal", "start_date": server_date, "end_date": server_date},
+        params={
+            "type": "withdrawal",
+            "start_date": server_date,
+            "end_date": server_date,
+        },
         headers=alice["headers"],
     )
     assert combined.status_code == 200
     assert combined.json()["pagination"]["total_count"] == 2
 
     # Non-matching future date range returns 0
-    future_date = (datetime.now(timezone.utc).date() + timedelta(days=30)).isoformat()
+    future_date = (datetime.now(UTC).date() + timedelta(days=30)).isoformat()
     future_resp = http_client.get(
         f"/api/v1/accounts/{a1['id']}/transactions",
         params={"start_date": future_date, "end_date": future_date},
@@ -287,7 +293,9 @@ def test_us_05_3_ac1_to_ac4_audit_trail_completeness_security_and_immutability(
         headers=alice["headers"],
     )
     assert w_fail.status_code == 409
-    cross_fail = http_client.get(f"/api/v1/accounts/{b1['id']}", headers=alice["headers"])
+    cross_fail = http_client.get(
+        f"/api/v1/accounts/{b1['id']}", headers=alice["headers"]
+    )
     assert cross_fail.status_code == 403
 
     w_logs = fetch_audit_logs(
@@ -308,7 +316,9 @@ def test_us_05_3_ac1_to_ac4_audit_trail_completeness_security_and_immutability(
     assert len(denied_logs["items"]) >= 1
 
     # AC-3: Secrets excluded from registration/login audit entries
-    actor_logs = fetch_audit_logs(http_client, admin_token, actor_id=alice["user"]["id"], page_size=50)
+    actor_logs = fetch_audit_logs(
+        http_client, admin_token, actor_id=alice["user"]["id"], page_size=50
+    )
     serialized = str(actor_logs).lower()
     assert secret_pw.lower() not in serialized
     assert alice["token"].lower() not in serialized
@@ -323,7 +333,9 @@ def test_us_05_3_ac1_to_ac4_audit_trail_completeness_security_and_immutability(
             ("PATCH", f"/api/v1/admin/audit-logs/{sample_id}"),
             ("PUT", f"/api/v1/admin/audit-logs/{sample_id}"),
         ]:
-            resp = http_client.request(method, path, headers=token_headers, json={"outcome": "tampered"})
+            resp = http_client.request(
+                method, path, headers=token_headers, json={"outcome": "tampered"}
+            )
             assert resp.status_code in {403, 404, 405}, (
                 f"Expected immutability rejection for {method} {path}, got {resp.status_code}"
             )

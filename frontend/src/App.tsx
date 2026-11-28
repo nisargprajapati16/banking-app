@@ -1,13 +1,13 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { ProtectedRoute } from './components/ProtectedRoute';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import { AccountDetailPage } from './pages/AccountDetailPage';
-import { AdminAccountsPage } from './pages/AdminAccountsPage';
-import { AdminAuditLogsPage } from './pages/AdminAuditLogsPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { TransferPage } from './pages/TransferPage';
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AccountDetailPage } from "./pages/AccountDetailPage";
+import { AdminAccountsPage } from "./pages/AdminAccountsPage";
+import { AdminAuditLogsPage } from "./pages/AdminAuditLogsPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { LoginPage } from "./pages/LoginPage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { TransferPage } from "./pages/TransferPage";
 
 function FallbackRedirect() {
   const { user, isLoading } = useAuth();
@@ -24,7 +24,9 @@ function FallbackRedirect() {
     return <Navigate to="/login" replace />;
   }
 
-  return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+  return (
+    <Navigate to={user.role === "admin" ? "/admin" : "/dashboard"} replace />
+  );
 }
 
 export function App() {
@@ -37,7 +39,10 @@ export function App() {
 
           <Route element={<ProtectedRoute allowedRole="customer" />}>
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/accounts/:accountId" element={<AccountDetailPage />} />
+            <Route
+              path="/accounts/:accountId"
+              element={<AccountDetailPage />}
+            />
             <Route path="/transfers" element={<TransferPage />} />
           </Route>
 

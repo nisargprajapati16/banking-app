@@ -1,34 +1,31 @@
-export type UserRole = 'customer' | 'admin';
+export type UserRole = "customer" | "admin";
 
-export type AccountType = 'checking' | 'savings';
+export type AccountType = "checking" | "savings";
 
-export type AccountStatus = 'active' | 'frozen';
+export type AccountStatus = "active" | "frozen";
 
 export type TransactionType =
-  | 'deposit'
-  | 'withdrawal'
-  | 'transfer_out'
-  | 'transfer_in';
+  "deposit" | "withdrawal" | "transfer_out" | "transfer_in";
 
-export type TransactionFilterType = TransactionType | 'transfer';
+export type TransactionFilterType = TransactionType | "transfer";
 
-export type AuditOutcome = 'success' | 'failure';
+export type AuditOutcome = "success" | "failure";
 
 export type AuditAction =
-  | 'user_registered'
-  | 'login_succeeded'
-  | 'login_failed'
-  | 'logout'
-  | 'account_created'
-  | 'deposit_succeeded'
-  | 'deposit_failed'
-  | 'withdrawal_succeeded'
-  | 'withdrawal_failed'
-  | 'transfer_succeeded'
-  | 'transfer_failed'
-  | 'account_frozen'
-  | 'account_unfrozen'
-  | 'access_denied';
+  | "user_registered"
+  | "login_succeeded"
+  | "login_failed"
+  | "logout"
+  | "account_created"
+  | "deposit_succeeded"
+  | "deposit_failed"
+  | "withdrawal_succeeded"
+  | "withdrawal_failed"
+  | "transfer_succeeded"
+  | "transfer_failed"
+  | "account_frozen"
+  | "account_unfrozen"
+  | "access_denied";
 
 export interface ApiErrorDetail {
   field?: string | null;
@@ -148,7 +145,7 @@ export interface TransactionListResponse {
 export interface TransactionQueryParams {
   page?: number;
   page_size?: number;
-  type?: TransactionFilterType | '';
+  type?: TransactionFilterType | "";
   start_date?: string;
   end_date?: string;
 }
@@ -207,8 +204,8 @@ export interface AdminAccountListResponse {
 export interface AdminAccountQueryParams {
   page?: number;
   page_size?: number;
-  status?: AccountStatus | '';
-  account_type?: AccountType | '';
+  status?: AccountStatus | "";
+  account_type?: AccountType | "";
   search?: string;
 }
 
@@ -236,8 +233,8 @@ export interface AuditLogListResponse {
 export interface AuditLogQueryParams {
   page?: number;
   page_size?: number;
-  action?: AuditAction | '';
-  outcome?: AuditOutcome | '';
+  action?: AuditAction | "";
+  outcome?: AuditOutcome | "";
   actor_id?: string;
   target_id?: string;
   start_date?: string;

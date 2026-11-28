@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict
@@ -71,15 +71,20 @@ def parse_date_bound(raw: str | None, *, field_name: str, is_end: bool) -> str |
         except ValueError as exc:
             raise ValidationDomainError(
                 message=f"Invalid {field_name} format.",
-                details=[{"field": field_name, "reason": "Expected valid YYYY-MM-DD date or ISO-8601 datetime."}],
+                details=[
+                    {
+                        "field": field_name,
+                        "reason": "Expected valid YYYY-MM-DD date or ISO-8601 datetime.",
+                    }
+                ],
             ) from exc
         if is_end:
             dt = parsed_date.replace(
-                hour=23, minute=59, second=59, microsecond=999999, tzinfo=timezone.utc
+                hour=23, minute=59, second=59, microsecond=999999, tzinfo=UTC
             )
         else:
             dt = parsed_date.replace(
-                hour=0, minute=0, second=0, microsecond=0, tzinfo=timezone.utc
+                hour=0, minute=0, second=0, microsecond=0, tzinfo=UTC
             )
         return format_utc_iso(dt)
 
@@ -89,11 +94,16 @@ def parse_date_bound(raw: str | None, *, field_name: str, is_end: bool) -> str |
     except ValueError as exc:
         raise ValidationDomainError(
             message=f"Invalid {field_name} format.",
-            details=[{"field": field_name, "reason": "Expected valid YYYY-MM-DD date or ISO-8601 datetime."}],
+            details=[
+                {
+                    "field": field_name,
+                    "reason": "Expected valid YYYY-MM-DD date or ISO-8601 datetime.",
+                }
+            ],
         ) from exc
 
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return format_utc_iso(dt)
 
 
@@ -104,6 +114,10 @@ def parse_date_range(
     """Parse and validate inclusive start_date and end_date bounds."""
     resolved_start = parse_date_bound(start_date, field_name="start_date", is_end=False)
     resolved_end = parse_date_bound(end_date, field_name="end_date", is_end=True)
-    if resolved_start is not None and resolved_end is not None and resolved_start > resolved_end:
+    if (
+        resolved_start is not None
+        and resolved_end is not None
+        and resolved_start > resolved_end
+    ):
         raise InvalidDateRangeError()
     return resolved_start, resolved_end

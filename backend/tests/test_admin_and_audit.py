@@ -3,9 +3,9 @@ from __future__ import annotations
 import sqlite3
 
 import pytest
+from app.db.connection import DatabaseManager
 from fastapi.testclient import TestClient
 
-from app.db.connection import DatabaseManager
 from tests.conftest import (
     deposit_funds,
     open_account,
@@ -20,9 +20,7 @@ def test_admin_overview_freeze_unfreeze_and_audit_logs(
     alice = register_and_login(
         client, full_name="Alice Morgan", email="alice@example.com"
     )
-    bob = register_and_login(
-        client, full_name="Bob Carter", email="bob@example.com"
-    )
+    bob = register_and_login(client, full_name="Bob Carter", email="bob@example.com")
     admin = seed_and_login_admin(client, db)
 
     a1 = open_account(client, alice["headers"], account_type="checking")

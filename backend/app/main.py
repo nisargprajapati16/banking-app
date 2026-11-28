@@ -63,8 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for err in raw_errors:
             field = _format_loc(err.get("loc", ()))
             reason = str(err.get("msg", "Invalid value."))
-            if reason.startswith("Value error, "):
-                reason = reason[len("Value error, ") :]
+            reason = reason.removeprefix("Value error, ")
             details.append({"field": field, "reason": reason})
 
         code = "VALIDATION_ERROR"

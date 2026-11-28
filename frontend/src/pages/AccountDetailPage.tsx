@@ -1,27 +1,29 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { getAccount, listAccountTransactions } from '../api/accounts';
-import { ApiClientError } from '../api/client';
-import { DepositWithdrawForm } from '../components/DepositWithdrawForm';
-import { ErrorBanner } from '../components/ErrorBanner';
-import { Layout } from '../components/Layout';
-import { Pagination } from '../components/Pagination';
-import { StatusBadge } from '../components/StatusBadge';
-import { TransactionTable } from '../components/TransactionTable';
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router-dom";
+import { getAccount, listAccountTransactions } from "../api/accounts";
+import { ApiClientError } from "../api/client";
+import { DepositWithdrawForm } from "../components/DepositWithdrawForm";
+import { ErrorBanner } from "../components/ErrorBanner";
+import { Layout } from "../components/Layout";
+import { Pagination } from "../components/Pagination";
+import { StatusBadge } from "../components/StatusBadge";
+import { TransactionTable } from "../components/TransactionTable";
 import type {
   Account,
   DepositWithdrawResponse,
   PaginationMeta,
   Transaction,
   TransactionFilterType,
-} from '../types/api';
-import { formatDateTime, formatUsd } from '../utils/format';
+} from "../types/api";
+import { formatDateTime, formatUsd } from "../utils/format";
 
 export function AccountDetailPage() {
   const { accountId } = useParams<{ accountId: string }>();
 
   const [account, setAccount] = useState<Account | null>(null);
-  const [accountError, setAccountError] = useState<ApiClientError | string | null>(null);
+  const [accountError, setAccountError] = useState<
+    ApiClientError | string | null
+  >(null);
   const [loadingAccount, setLoadingAccount] = useState(true);
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -35,18 +37,18 @@ export function AccountDetailPage() {
   const [loadingTx, setLoadingTx] = useState(true);
 
   // Filter inputs
-  const [typeFilter, setTypeFilter] = useState<TransactionFilterType | ''>('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [typeFilter, setTypeFilter] = useState<TransactionFilterType | "">("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [appliedFilters, setAppliedFilters] = useState<{
-    type: TransactionFilterType | '';
+    type: TransactionFilterType | "";
     start_date: string;
     end_date: string;
     page: number;
   }>({
-    type: '',
-    start_date: '',
-    end_date: '',
+    type: "",
+    start_date: "",
+    end_date: "",
     page: 1,
   });
 
@@ -61,7 +63,7 @@ export function AccountDetailPage() {
       if (err instanceof ApiClientError) {
         setAccountError(err);
       } else {
-        setAccountError('Unable to load account details.');
+        setAccountError("Unable to load account details.");
       }
     } finally {
       setLoadingAccount(false);
@@ -86,7 +88,7 @@ export function AccountDetailPage() {
       if (err instanceof ApiClientError) {
         setTxError(err);
       } else {
-        setTxError('Unable to load transactions.');
+        setTxError("Unable to load transactions.");
       }
     } finally {
       setLoadingTx(false);
@@ -117,13 +119,13 @@ export function AccountDetailPage() {
   };
 
   const handleResetFilters = () => {
-    setTypeFilter('');
-    setStartDate('');
-    setEndDate('');
+    setTypeFilter("");
+    setStartDate("");
+    setEndDate("");
     setAppliedFilters({
-      type: '',
-      start_date: '',
-      end_date: '',
+      type: "",
+      start_date: "",
+      end_date: "",
       page: 1,
     });
   };
@@ -163,7 +165,7 @@ export function AccountDetailPage() {
                   </div>
                   <h1 className="mt-2 text-2xl font-bold text-slate-900">
                     {account.nickname ||
-                      `${account.account_type === 'checking' ? 'Checking' : 'Savings'} Account`}
+                      `${account.account_type === "checking" ? "Checking" : "Savings"} Account`}
                   </h1>
                   <p className="mt-1 font-mono text-sm text-slate-500">
                     {account.account_number}
@@ -210,7 +212,9 @@ export function AccountDetailPage() {
                       id="tx-filter-type"
                       value={typeFilter}
                       onChange={(e) =>
-                        setTypeFilter(e.target.value as TransactionFilterType | '')
+                        setTypeFilter(
+                          e.target.value as TransactionFilterType | "",
+                        )
                       }
                       className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                     >
@@ -274,7 +278,10 @@ export function AccountDetailPage() {
 
                 {txError && (
                   <div className="mt-4">
-                    <ErrorBanner error={txError} onDismiss={() => setTxError(null)} />
+                    <ErrorBanner
+                      error={txError}
+                      onDismiss={() => setTxError(null)}
+                    />
                   </div>
                 )}
               </div>

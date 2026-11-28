@@ -1,13 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { freezeAccount, unfreezeAccount } from '../api/admin';
-import { ApiClientError } from '../api/client';
-import type { AdminAccount } from '../types/api';
-import { formatUsd } from '../utils/format';
-import { ErrorBanner } from './ErrorBanner';
+import { useEffect, useState, type FormEvent } from "react";
+import { freezeAccount, unfreezeAccount } from "../api/admin";
+import { ApiClientError } from "../api/client";
+import type { AdminAccount } from "../types/api";
+import { formatUsd } from "../utils/format";
+import { ErrorBanner } from "./ErrorBanner";
 
 interface FreezeActionModalProps {
   account: AdminAccount | null;
-  action: 'freeze' | 'unfreeze' | null;
+  action: "freeze" | "unfreeze" | null;
   onClose: () => void;
   onSuccess: (updatedAccount: AdminAccount) => void;
 }
@@ -18,12 +18,12 @@ export function FreezeActionModal({
   onClose,
   onSuccess,
 }: FreezeActionModalProps) {
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiClientError | string | null>(null);
 
   useEffect(() => {
-    setReason('');
+    setReason("");
     setError(null);
   }, [account?.id, action]);
 
@@ -31,7 +31,7 @@ export function FreezeActionModal({
     return null;
   }
 
-  const isFreeze = action === 'freeze';
+  const isFreeze = action === "freeze";
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -39,7 +39,7 @@ export function FreezeActionModal({
 
     const trimmed = reason.trim();
     if (trimmed.length < 3 || trimmed.length > 255) {
-      setError('Reason must be between 3 and 255 characters.');
+      setError("Reason must be between 3 and 255 characters.");
       return;
     }
 
@@ -69,8 +69,11 @@ export function FreezeActionModal({
     >
       <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-lg">
         <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-          <h2 id="freeze-modal-title" className="text-lg font-semibold text-slate-900">
-            {isFreeze ? 'Freeze Account' : 'Unfreeze Account'}
+          <h2
+            id="freeze-modal-title"
+            className="text-lg font-semibold text-slate-900"
+          >
+            {isFreeze ? "Freeze Account" : "Unfreeze Account"}
           </h2>
           <button
             type="button"
@@ -114,8 +117,8 @@ export function FreezeActionModal({
               onChange={(e) => setReason(e.target.value)}
               placeholder={
                 isFreeze
-                  ? 'e.g., Suspected unauthorized activity'
-                  : 'e.g., Customer identity verified'
+                  ? "e.g., Suspected unauthorized activity"
+                  : "e.g., Customer identity verified"
               }
               className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
             />
@@ -138,15 +141,15 @@ export function FreezeActionModal({
               disabled={submitting}
               className={`rounded-md px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${
                 isFreeze
-                  ? 'bg-rose-600 hover:bg-rose-700'
-                  : 'bg-emerald-600 hover:bg-emerald-700'
+                  ? "bg-rose-600 hover:bg-rose-700"
+                  : "bg-emerald-600 hover:bg-emerald-700"
               }`}
             >
               {submitting
-                ? 'Submitting...'
+                ? "Submitting..."
                 : isFreeze
-                  ? 'Confirm Freeze'
-                  : 'Confirm Unfreeze'}
+                  ? "Confirm Freeze"
+                  : "Confirm Unfreeze"}
             </button>
           </div>
         </form>

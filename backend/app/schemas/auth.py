@@ -7,9 +7,7 @@ from pydantic import BaseModel, field_validator
 
 from app.schemas.common import StrictRequestModel
 
-_EMAIL_RE = re.compile(
-    r"^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$"
-)
+_EMAIL_RE = re.compile(r"^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$")
 _ASCII_LETTER_RE = re.compile(r"[A-Za-z]")
 _ASCII_DIGIT_RE = re.compile(r"[0-9]")
 
@@ -28,7 +26,12 @@ def validate_password_complexity(password: str) -> str:
 def normalize_valid_email(raw: str) -> str:
     """Trim, lowercase, and validate email format."""
     normalized = raw.strip().lower()
-    if not normalized or len(normalized) > 254 or ".." in normalized or not _EMAIL_RE.match(normalized):
+    if (
+        not normalized
+        or len(normalized) > 254
+        or ".." in normalized
+        or not _EMAIL_RE.match(normalized)
+    ):
         raise ValueError("Invalid email address format.")
     return normalized
 
