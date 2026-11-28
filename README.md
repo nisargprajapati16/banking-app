@@ -14,7 +14,7 @@ A full-stack **Banking Application MVP** built and verified using a structured *
 
 ## Quick Start (Docker Compose)
 
-1. *(Optional)* Customize environment variables:
+1. Create your local `.env` file and set `JWT_SECRET_KEY` (plus optional `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`):
    ```bash
    cp .env.example .env
    ```
@@ -28,9 +28,7 @@ A full-stack **Banking Application MVP** built and verified using a structured *
    - **Health Check:** http://localhost:3000/api/v1/health
 4. **Sign in or Register:**
    - Register a new customer on `/register`, **or**
-   - Sign in with the bootstrap admin account (`BOOTSTRAP_ADMIN_*` in `docker-compose.yml` / `.env.example`):
-     - **Email:** `admin@bank.local`
-     - **Password:** `ChangeMeAdmin123`
+   - Sign in with the bootstrap admin credentials you configured in `.env`.
 5. Stop the stack when done (`-v` also resets the SQLite volume):
    ```bash
    docker compose down

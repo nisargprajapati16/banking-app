@@ -5,16 +5,29 @@ from __future__ import annotations
 import os
 import re
 import uuid
+from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 
 DEFAULT_BASE_URL = "http://localhost:3000"
-DEFAULT_ADMIN_EMAIL = "admin@bank.local"
-DEFAULT_ADMIN_PASSWORD = "ChangeMeAdmin123"
 ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
 MONEY_2DP_RE = re.compile(r"^\d+\.\d{2}$")
+
+
+def _read_dotenv_fallback() -> dict[str, str]:
+    env_file = Path(__file__).resolve().parent.parent / ".env"
+    values: dict[str, str] = {}
+    if not env_file.is_file():
+        return values
+    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        values[k.strip()] = v.strip().strip('"').strip("'")
+    return values
 
 
 def get_base_url() -> str:
@@ -22,8 +35,17 @@ def get_base_url() -> str:
 
 
 def get_admin_credentials() -> tuple[str, str]:
-    email = os.environ.get("QA_ADMIN_EMAIL", DEFAULT_ADMIN_EMAIL)
-    password = os.environ.get("QA_ADMIN_PASSWORD", DEFAULT_ADMIN_PASSWORD)
+    dotenv_vals = _read_dotenv_fallback()
+    email = os.environ.get("QA_ADMIN_EMAIL") or dotenv_vals.get(
+        "BOOTSTRAP_ADMIN_EMAIL", ""
+    )
+    password = os.environ.get("QA_ADMIN_PASSWORD") or dotenv_vals.get(
+        "BOOTSTRAP_ADMIN_PASSWORD", ""
+    )
+    if not email or not password:
+        raise RuntimeError(
+            "QA_ADMIN_EMAIL and QA_ADMIN_PASSWORD must be set in environment or root .env"
+        )
     return email, password
 
 

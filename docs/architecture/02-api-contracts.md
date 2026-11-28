@@ -106,7 +106,7 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
 - **Response `200 OK`:**
 ```json
 {
-  "access_token": "eyJhbGciOiJIUzI1NiIs...",
+  "access_token": "<jwt_access_token>",
   "token_type": "bearer",
   "expires_in": 3600,
   "user": {

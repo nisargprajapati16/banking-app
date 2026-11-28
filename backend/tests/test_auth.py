@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -22,7 +23,7 @@ def test_health_endpoint(client: TestClient) -> None:
 
 def test_cors_origins_parsing() -> None:
     settings = Settings(
-        jwt_secret_key="test-secret-key-at-least-32-characters-long",
+        jwt_secret_key=secrets.token_urlsafe(32),
         cors_origins="http://localhost:3000, http://localhost:5173",
     )
     assert settings.cors_origins_list == [
@@ -232,9 +233,10 @@ def test_cli_init_db_and_seed_admin_idempotent(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     cli_db = tmp_path / "cli_test.db"
+    ephemeral_pw = f"TestA1{secrets.token_urlsafe(12)}"
     monkeypatch.setenv("DATABASE_PATH", str(cli_db))
     monkeypatch.setenv("BOOTSTRAP_ADMIN_EMAIL", "cliadmin@bank.local")
-    monkeypatch.setenv("BOOTSTRAP_ADMIN_PASSWORD", "CliAdmin123")
+    monkeypatch.setenv("BOOTSTRAP_ADMIN_PASSWORD", ephemeral_pw)
     monkeypatch.setenv("BCRYPT_ROUNDS", "4")
 
     assert cli_main(["init-db"]) == 0
