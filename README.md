@@ -12,6 +12,18 @@ A full-stack **Banking Application MVP** built and verified using a structured *
 
 ---
 
+## Prerequisites
+
+- **Required:** [Docker & Docker Compose](https://docs.docker.com/get-docker/), [Git](https://git-scm.com/)
+- **Optional (for automatic GitHub PR creation in `sdlc-change-task`):** [GitHub CLI (`gh`)](https://cli.github.com/)
+  ```bash
+  brew install gh
+  gh auth login
+  ```
+  > If `gh` is not installed or not signed in, the SDLC workflow still works normally — it creates the task record and branch, runs all SDLC gates, pushes the branch, marks the task `MERGE_READY`, and provides a 1-click GitHub PR link.
+
+---
+
 ## Quick Start (Docker Compose)
 
 1. Create your local `.env` file and set `JWT_SECRET_KEY` (plus optional `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`):

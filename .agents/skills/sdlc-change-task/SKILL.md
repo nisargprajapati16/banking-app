@@ -48,9 +48,9 @@ Use this workflow whenever a change (feature, enhancement, or fix) is requested 
    - Include a copy-ready **PR/MR Title & Summary** section inside the task file.
 2. **Commit & Push Branch:**
    - Verify no secrets or untracked runtime artifacts are staged, commit on `feat/TASK-XXX-<slug>`, and push `git push -u origin feat/TASK-XXX-<slug>`.
-3. **Create / Mark MR/PR as Ready for Merge:**
-   - **If `gh` (GitHub) or `glab` (GitLab) CLI is installed & authenticated:**
+3. **Create / Mark MR/PR as Ready for Merge (Graceful Fallback):**
+   - **If `gh` (GitHub) or `glab` (GitLab) CLI is installed and authenticated** (`command -v gh >/dev/null && gh auth status`):
      - Create/update a non-draft PR/MR targeting `main` (`gh pr create --base main --head <branch> --title "TASK-XXX: <title>" --body-file docs/tasks/TASK-XXX-<slug>.md` or `glab mr create ...`), and mark it ready (`gh pr ready` / remove Draft) with a `merge-ready` label if available.
-   - **If no PR/MR CLI is installed:**
-     - Provide the direct GitHub/GitLab 1-click compare URL (e.g., `https://github.com/<owner>/<repo>/compare/main...<branch>?expand=1`) plus the `gh pr create` command and the ready-to-paste PR/MR body from `docs/tasks/TASK-XXX-<slug>.md`.
+   - **If `gh`/`glab` is not installed or not authenticated (normal fallback — never fail or block):**
+     - Complete the workflow normally: ensure `docs/tasks/TASK-XXX-<slug>.md` is marked `MERGE_READY` with the ready-to-paste PR/MR title & summary, push the branch (`git push -u origin <branch>`), and output the direct 1-click compare URL (e.g., `https://github.com/<owner>/<repo>/compare/main...<branch>?expand=1`).
 4. **Never auto-merge into `main`** unless the user explicitly instructs you to merge.
