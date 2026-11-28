@@ -21,3 +21,9 @@ This project builds a Banking Application using a specialized **BA → Architect
 ## Rules for All Agents
 - Never skip your upstream artifact: Architect reads BA specs, Dev reads Architecture + BA specs, QA verifies against BA Acceptance Criteria.
 - Banking invariants are mandatory: no negative balances, atomic transfers, idempotency, strict authorization, and audit logging.
+
+## Change Delivery Workflow (Branch + Task + MR Ready)
+- For any new feature, enhancement, or bugfix request on this repository, follow the `sdlc-change-task` skill:
+  1. Create a separate tracked task under `docs/tasks/TASK-XXX-<slug>.md` and a separate Git branch (`feat/TASK-XXX-<slug>` or `fix/TASK-XXX-<slug>`) from `main`.
+  2. Run incremental **BA → Architect → Backend/Frontend Dev → Code Formatter → Code Reviewer (`APPROVED`) → QA (`PASS`)**.
+  3. Update `docs/tasks/TASK-XXX-<slug>.md` with `MERGE_READY` status and exact test/review evidence, commit & push the branch, and open/mark the PR/MR as ready to merge (never auto-merge to `main` unless asked).

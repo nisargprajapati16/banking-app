@@ -10,6 +10,8 @@ description: >-
 
 Use this orchestration workflow to build any software project from user instructions using specialized subagents with strict quality gates.
 
+> **Existing Repositories / Change Requests:** If the workspace already has an initialized codebase and `main` branch, use **`sdlc-change-task`** so every change creates a separate `TASK-XXX` record, runs on its own feature/fix branch, completes all SDLC gates, and marks the PR/MR as `MERGE_READY`.
+
 ## Pipeline Order & Subagent Delegation
 
 1. **Setup Project Context (`AGENTS.md`):**

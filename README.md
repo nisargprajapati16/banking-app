@@ -56,8 +56,9 @@ A full-stack **Banking Application MVP** built and verified using a structured *
 | **3. Backend Dev** | [`.agents/skills/backend-dev-agent/SKILL.md`](./.agents/skills/backend-dev-agent/SKILL.md) | [`backend/`](./backend/) (FastAPI app, CLI `init-db`/`seed-admin`, `Dockerfile`, 69 unit/concurrency tests) |
 | **3. Frontend Dev** | [`.agents/skills/frontend-dev-agent/SKILL.md`](./.agents/skills/frontend-dev-agent/SKILL.md) | [`frontend/`](./frontend/) (React + TS + Tailwind SPA, `Dockerfile`, `nginx.conf`) |
 | **4. Code Formatter** | [`.agents/skills/code-formatter-agent/SKILL.md`](./.agents/skills/code-formatter-agent/SKILL.md) | Normalized formatting/linting + post-format test/build check |
-| **4. Code Reviewer** | [`.agents/skills/code-reviewer-agent/SKILL.md`](./.agents/skills/code-reviewer-agent/SKILL.md) | `docs/review/code_review.md` (security, invariants, contract audit gate) |
+| **4. Code Reviewer** | [`.agents/skills/code-reviewer-agent/SKILL.md`](./.agents/skills/code-reviewer-agent/SKILL.md) | `docs/review/code_review.md` (security, secret-scan, contract audit gate) |
 | **5. QA** | [`.agents/skills/qa-agent/SKILL.md`](./.agents/skills/qa-agent/SKILL.md) | [`tests/`](./tests/) (59 live E2E tests) & [`docs/qa/test_report.md`](./docs/qa/test_report.md) |
+| **Change Delivery** | [`.agents/skills/sdlc-change-task/SKILL.md`](./.agents/skills/sdlc-change-task/SKILL.md) | `docs/tasks/TASK-XXX-*.md`, feature branch, & Merge-Ready PR/MR checklist |
 
 *(The agent skills under `.agents/skills/` — including [`sdlc-pipeline`](./.agents/skills/sdlc-pipeline/SKILL.md) — are stack-agnostic and can be reused in any new project simply by providing new instructions or an `AGENTS.md`.)*
 
