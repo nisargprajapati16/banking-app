@@ -1,0 +1,1 @@
+"""Pure parameterized SQLite repositories."""
