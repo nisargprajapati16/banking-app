@@ -1,0 +1,6 @@
+{
+  "name": "banking-github-mcp",
+  "displayName": "Banking App GitHub MCP",
+  "version": "1.0.0",
+  "description": "Project-scoped GitHub MCP integration for creating GitHub Issues and Pull Requests in this repository."
+}

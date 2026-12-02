@@ -9,6 +9,9 @@ Thumbs.db
 .env.*
 !.env.example
 
+# Workspace plugin MCP configs (may hold local API tokens)
+.agents/plugins/*/mcp_config.json
+
 # Python / Backend / Tests
 __pycache__/
 *.py[cod]

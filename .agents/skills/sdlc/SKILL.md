@@ -27,7 +27,7 @@ One unified pipeline handles **both** greenfield builds (`TASK-001`) and feature
 
 1. **Setup Context (`AGENTS.md`) & Conditional Git Branch (`git-delivery-agent.md`):**
    - Ensure `AGENTS.md` captures the product goal, stack, runtime (e.g., Docker Compose), invariants, and optional `## Git & Delivery` (`Repository: <url>`, `Base Branch: main`).
-   - **Only if `Repository` is set in `AGENTS.md`/prompt OR `.git` / `origin` exists:** Invoke a subagent (or run Mode A of [git-delivery-agent.md](./references/git-delivery-agent.md)) to bootstrap/sync `<base-branch>`, create `docs/tasks/TASK-XXX-<slug>.md`, and switch to `feat/TASK-XXX-<slug>` (or `fix/...`).
+   - **Only if `Repository` is set in `AGENTS.md`/prompt OR `.git` / `origin` exists:** Invoke a subagent (`EnableMCPTools: true` so GitHub MCP tools are available when connected) to run Mode A of [git-delivery-agent.md](./references/git-delivery-agent.md): bootstrap/sync `<base-branch>`, create a GitHub Issue (if MCP available) + `docs/tasks/...md`, and switch to the feature/fix branch.
    - **If no Git repo is configured:** Skip `git-delivery-agent.md` and proceed normally in the workspace.
 
 2. **Stage 1 — BA Agent ([ba-agent.md](./references/ba-agent.md)):**
@@ -47,5 +47,5 @@ One unified pipeline handles **both** greenfield builds (`TASK-001`) and feature
    - Start/rebuild runtime (e.g., `docker compose up -d --build --wait`), add/run black-box E2E tests in `tests/` against `docs/requirements/`, fix any defects via Dev → Formatter → Reviewer → QA, and record observed results in `docs/qa/test_report.md`.
 
 7. **Stage 6 — Conditional Git Push & MR/PR Ready (`git-delivery-agent.md`):**
-   - **Only if Git/repo was configured in Step 1:** Run Mode B of [git-delivery-agent.md](./references/git-delivery-agent.md) to mark `docs/tasks/TASK-XXX-<slug>.md` as `MERGE_READY`, commit & push the branch, and raise/mark the PR/MR ready for merge (never auto-merge).
+   - **Only if Git/repo was configured in Step 1:** Run Mode B of [git-delivery-agent.md](./references/git-delivery-agent.md) (`EnableMCPTools: true`) to mark `docs/tasks/...md` as `MERGE_READY`, commit & push the branch, create/mark the PR/MR ready (`create_pull_request` via MCP if connected, else `gh`/fallback), and comment on the linked GitHub Issue (never auto-merge).
    - **If no Git repo is configured:** Complete normally and present the summary and verification results.
