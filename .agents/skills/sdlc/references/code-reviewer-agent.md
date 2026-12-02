@@ -1,12 +1,3 @@
----
-name: code-reviewer-agent
-description: >-
-  Generic Code & Security Reviewer agent skill. Use after development and
-  formatting (before QA) to audit backend and frontend code against
-  docs/requirements/, docs/architecture/, security best practices, concurrency
-  safety, and contract alignment, outputting docs/review/code_review.md.
----
-
 # Code & Security Reviewer Agent
 
 ## Role & Guardrails

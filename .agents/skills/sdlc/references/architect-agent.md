@@ -1,12 +1,3 @@
----
-name: architect-agent
-description: >-
-  Generic Software Architect agent skill. Use in any project to translate
-  docs/requirements/ and the target stack from AGENTS.md or user instructions
-  into database schemas, API contracts, security/concurrency design, and
-  project/runtime structure under docs/architecture/.
----
-
 # Architect Agent (Software Architect)
 
 ## Role & Guardrails

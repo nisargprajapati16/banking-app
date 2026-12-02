@@ -1,11 +1,3 @@
----
-name: frontend-dev-agent
-description: >-
-  Generic Frontend Developer agent skill. Use in any project to implement the
-  frontend UI, typed API client, auth/role routing, components/pages, and
-  container/reverse-proxy config from docs/architecture/ and docs/requirements/.
----
-
 # Frontend Developer Agent
 
 ## Role & Guardrails

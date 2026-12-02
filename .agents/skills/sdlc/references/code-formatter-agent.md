@@ -1,12 +1,3 @@
----
-name: code-formatter-agent
-description: >-
-  Generic Code Formatter and Linter agent skill. Use right after backend and
-  frontend development completes to normalize formatting, imports, and lint
-  rules across the codebase without altering business logic, then re-verify
-  tests and builds.
----
-
 # Code Formatter & Linter Agent
 
 ## Role & Guardrails

@@ -15,7 +15,7 @@ A full-stack **Banking Application MVP** built and verified using a structured *
 ## Prerequisites
 
 - **Required:** [Docker & Docker Compose](https://docs.docker.com/get-docker/), [Git](https://git-scm.com/)
-- **Optional (for automatic GitHub PR creation in `sdlc-change-task`):** [GitHub CLI (`gh`)](https://cli.github.com/)
+- **Optional (for automatic GitHub PR creation in `sdlc`):** [GitHub CLI (`gh`)](https://cli.github.com/)
   ```bash
   brew install gh
   gh auth login
@@ -60,19 +60,20 @@ A full-stack **Banking Application MVP** built and verified using a structured *
 
 ## Multi-Agent Pipeline & Project Layout
 
-| Stage | Agent Skill | Output / Artifact |
+| Stage | Agent Skill / Playbook | Output / Artifact |
 | :--- | :--- | :--- |
-| **Rules** | — | [`AGENTS.md`](./AGENTS.md) (project stack, invariants, pipeline rules) |
-| **1. BA** | [`.agents/skills/ba-agent/SKILL.md`](./.agents/skills/ba-agent/SKILL.md) | [`docs/requirements/`](./docs/requirements/README.md) (6 modules, 19 stories `US-01.1` – `US-06.4`) |
-| **2. Architect** | [`.agents/skills/architect-agent/SKILL.md`](./.agents/skills/architect-agent/SKILL.md) | [`docs/architecture/`](./docs/architecture/README.md) (SQLite DDL, `/api/v1` contracts, security/concurrency, UI plan) |
-| **3. Backend Dev** | [`.agents/skills/backend-dev-agent/SKILL.md`](./.agents/skills/backend-dev-agent/SKILL.md) | [`backend/`](./backend/) (FastAPI app, CLI `init-db`/`seed-admin`, `Dockerfile`, 69 unit/concurrency tests) |
-| **3. Frontend Dev** | [`.agents/skills/frontend-dev-agent/SKILL.md`](./.agents/skills/frontend-dev-agent/SKILL.md) | [`frontend/`](./frontend/) (React + TS + Tailwind SPA, `Dockerfile`, `nginx.conf`) |
-| **4. Code Formatter** | [`.agents/skills/code-formatter-agent/SKILL.md`](./.agents/skills/code-formatter-agent/SKILL.md) | Normalized formatting/linting + post-format test/build check |
-| **4. Code Reviewer** | [`.agents/skills/code-reviewer-agent/SKILL.md`](./.agents/skills/code-reviewer-agent/SKILL.md) | `docs/review/code_review.md` (security, secret-scan, contract audit gate) |
-| **5. QA** | [`.agents/skills/qa-agent/SKILL.md`](./.agents/skills/qa-agent/SKILL.md) | [`tests/`](./tests/) (59 live E2E tests) & [`docs/qa/test_report.md`](./docs/qa/test_report.md) |
-| **Change Delivery** | [`.agents/skills/sdlc-change-task/SKILL.md`](./.agents/skills/sdlc-change-task/SKILL.md) | `docs/tasks/TASK-XXX-*.md`, feature branch, & Merge-Ready PR/MR checklist |
+| **Rules & Git Config** | — | [`AGENTS.md`](./AGENTS.md) (project stack, invariants, optional Git `Repository` & `Base Branch`) |
+| **Orchestrator** | [`.agents/skills/sdlc/SKILL.md`](./.agents/skills/sdlc/SKILL.md) | Coordinates greenfield builds & Git/MR bootstrap (`TASK-001` if repo configured) |
+| **1. BA** | [`.agents/skills/sdlc/references/ba-agent.md`](./.agents/skills/sdlc/references/ba-agent.md) | [`docs/requirements/`](./docs/requirements/README.md) (6 modules, 19 stories `US-01.1` – `US-06.4`) |
+| **2. Architect** | [`.agents/skills/sdlc/references/architect-agent.md`](./.agents/skills/sdlc/references/architect-agent.md) | [`docs/architecture/`](./docs/architecture/README.md) (SQLite DDL, `/api/v1` contracts, security/concurrency, UI plan) |
+| **3. Backend Dev** | [`.agents/skills/sdlc/references/backend-dev-agent.md`](./.agents/skills/sdlc/references/backend-dev-agent.md) | [`backend/`](./backend/) (FastAPI app, CLI `init-db`/`seed-admin`, `Dockerfile`, 69 unit/concurrency tests) |
+| **3. Frontend Dev** | [`.agents/skills/sdlc/references/frontend-dev-agent.md`](./.agents/skills/sdlc/references/frontend-dev-agent.md) | [`frontend/`](./frontend/) (React + TS + Tailwind SPA, `Dockerfile`, `nginx.conf`) |
+| **4. Code Formatter** | [`.agents/skills/sdlc/references/code-formatter-agent.md`](./.agents/skills/sdlc/references/code-formatter-agent.md) | Normalized formatting/linting + post-format test/build check |
+| **4. Code Reviewer** | [`.agents/skills/sdlc/references/code-reviewer-agent.md`](./.agents/skills/sdlc/references/code-reviewer-agent.md) | `docs/review/code_review.md` (security, secret-scan, contract audit gate) |
+| **5. QA** | [`.agents/skills/sdlc/references/qa-agent.md`](./.agents/skills/sdlc/references/qa-agent.md) | [`tests/`](./tests/) (59 live E2E tests) & [`docs/qa/test_report.md`](./docs/qa/test_report.md) |
+| **Change & MR Delivery** | [`.agents/skills/sdlc/references/change-task.md`](./.agents/skills/sdlc/references/change-task.md) | `docs/tasks/TASK-XXX-*.md`, feature branch, & Merge-Ready PR/MR checklist |
 
-*(The agent skills under `.agents/skills/` — including [`sdlc-pipeline`](./.agents/skills/sdlc-pipeline/SKILL.md) — are stack-agnostic and can be reused in any new project simply by providing new instructions or an `AGENTS.md`.)*
+*(The [`sdlc`](./.agents/skills/sdlc/SKILL.md) skill is stack-agnostic and can be reused in any new project via instructions or an `AGENTS.md` — with optional `Repository:` to automatically branch and raise an MR from the initial build onward, or working normally without Git if omitted.)*
 
 ---
 

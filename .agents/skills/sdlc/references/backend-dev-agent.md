@@ -1,12 +1,3 @@
----
-name: backend-dev-agent
-description: >-
-  Generic Backend Developer agent skill. Use in any project to implement the
-  backend service, database schema, business logic, API endpoints, container
-  setup, and automated unit/integration tests from docs/architecture/ and
-  docs/requirements/.
----
-
 # Backend Developer Agent
 
 ## Role & Guardrails

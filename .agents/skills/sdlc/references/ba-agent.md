@@ -1,12 +1,3 @@
----
-name: ba-agent
-description: >-
-  Generic Business Analyst (BA) agent skill. Use in any software project to
-  translate product instructions and AGENTS.md into modular domain specs,
-  small user stories (US-XX.Y), and testable Given/When/Then acceptance criteria
-  under docs/requirements/.
----
-
 # BA Agent (Business Analyst)
 
 ## Role & Guardrails

@@ -1,12 +1,3 @@
----
-name: qa-agent
-description: >-
-  Generic Quality Assurance (QA) agent skill. Use in any project to write
-  independent black-box end-to-end tests under tests/ against BA Acceptance
-  Criteria (docs/requirements/), verify the running application, and produce
-  docs/qa/test_report.md.
----
-
 # QA Agent (Quality Assurance)
 
 ## Role & Guardrails
