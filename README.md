@@ -71,7 +71,7 @@ A full-stack **Banking Application MVP** built and verified using a structured *
 | **4. Code Formatter** | [`.agents/skills/sdlc/references/code-formatter-agent.md`](./.agents/skills/sdlc/references/code-formatter-agent.md) | Normalized formatting/linting + post-format test/build check |
 | **4. Code Reviewer** | [`.agents/skills/sdlc/references/code-reviewer-agent.md`](./.agents/skills/sdlc/references/code-reviewer-agent.md) | `docs/review/code_review.md` (security, secret-scan, contract audit gate) |
 | **5. QA** | [`.agents/skills/sdlc/references/qa-agent.md`](./.agents/skills/sdlc/references/qa-agent.md) | [`tests/`](./tests/) (59 live E2E tests) & [`docs/qa/test_report.md`](./docs/qa/test_report.md) |
-| **Change & MR Delivery** | [`.agents/skills/sdlc/references/change-task.md`](./.agents/skills/sdlc/references/change-task.md) | `docs/tasks/TASK-XXX-*.md`, feature branch, & Merge-Ready PR/MR checklist |
+| **Git & MR Delivery** *(optional)* | [`.agents/skills/sdlc/references/git-delivery-agent.md`](./.agents/skills/sdlc/references/git-delivery-agent.md) | `docs/tasks/TASK-XXX-*.md`, feature branch, & Merge-Ready PR/MR (only when Git repo configured) |
 
 *(The [`sdlc`](./.agents/skills/sdlc/SKILL.md) skill is stack-agnostic and can be reused in any new project via instructions or an `AGENTS.md` — with optional `Repository:` to automatically branch and raise an MR from the initial build onward, or working normally without Git if omitted.)*
 

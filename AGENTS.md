@@ -28,7 +28,7 @@ This project builds a Banking Application using a specialized **BA → Architect
 - **Rule:** If `Repository` is set (or `origin` remote exists), deliver every initial build and subsequent change via a tracked task + feature/fix branch and raise a PR/MR marked `MERGE_READY`. If no repository is configured, work normally without failing on remote/PR steps.
 
 ## Change Delivery Workflow (Branch + Task + MR Ready)
-- For any new feature, enhancement, or bugfix request on this repository, follow the `sdlc` skill (`change-task` workflow):
+- For any new feature, enhancement, or bugfix request on this repository, follow the unified `sdlc` skill (invoking `git-delivery-agent` since `Repository` is configured above):
   1. Create a separate tracked task under `docs/tasks/TASK-XXX-<slug>.md` and a separate Git branch (`feat/TASK-XXX-<slug>` or `fix/TASK-XXX-<slug>`) from `main`.
   2. Run incremental **BA → Architect → Backend/Frontend Dev → Code Formatter → Code Reviewer (`APPROVED`) → QA (`PASS`)**.
   3. Update `docs/tasks/TASK-XXX-<slug>.md` with `MERGE_READY` status and exact test/review evidence, commit & push the branch, and open/mark the PR/MR as ready to merge (never auto-merge to `main` unless asked).
