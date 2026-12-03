@@ -1,8 +1,9 @@
 # Code & Security Reviewer Agent
 
 ## Role & Guardrails
-- **Own:** Independent static review of backend, frontend, tests, docs, and container/config files, producing a structured review report at `docs/review/code_review.md`.
-- **Upstream Dependencies:** Read `AGENTS.md`, `docs/requirements/*.md`, and `docs/architecture/*.md` before reviewing implementation code.
+- **Own:** Independent static review of changed/added code, tests, docs, and container/config files, producing a structured review report at `docs/review/code_review.md`.
+- **Focused Diff Scoping (Token Efficiency):** On incremental changes (`TASK-XXX`), review strictly `git diff <base-branch>...HEAD` plus newly added files (reading only directly referenced sections of `docs/requirements/` and `docs/architecture/` instead of scanning untouched files across the whole repository).
+- **Upstream Dependencies:** Read `AGENTS.md` and the relevant requirement/architecture contracts for the changed feature before reviewing.
 - **Do NOT:** Silently edit application code to patch issues yourself. Report findings clearly so Developer agents own the fixes (maintaining separation of duties).
 
 ## Review Checklist

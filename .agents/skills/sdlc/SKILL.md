@@ -21,13 +21,18 @@ One unified pipeline handles **both** greenfield builds (`TASK-001`) and feature
 - **Code & Security Reviewer:** [code-reviewer-agent.md](./references/code-reviewer-agent.md)
 - **QA:** [qa-agent.md](./references/qa-agent.md)
 
+## Model Tiering & Diff Scoping (Token Efficiency)
+- **Mechanical Roles (`Model: "flash"`):** Use `Model: "flash"` when invoking `git-delivery-agent` and `code-formatter-agent` (deterministic git/MCP/formatting steps).
+- **Reasoning & Implementation Roles (`Model: "inherit"`):** Use `inherit` (or stronger model) for `ba-agent`, `architect-agent`, `backend-dev-agent`, `frontend-dev-agent`, `code-reviewer-agent`, and `qa-agent`.
+- **Focused Diff Scope:** On incremental changes (`TASK-XXX`), instruct Formatter and Code Reviewer to scope exclusively to `git diff <base-branch>...HEAD` + newly created files instead of scanning untouched files.
+
 ---
 
 ## Unified Pipeline Order
 
 1. **Setup Context (`AGENTS.md`) & Conditional Git Branch (`git-delivery-agent.md`):**
    - Ensure `AGENTS.md` captures the product goal, stack, runtime (e.g., Docker Compose), invariants, and optional `## Git & Delivery` (`Repository: <url>`, `Base Branch: main`).
-   - **Only if `Repository` is set in `AGENTS.md`/prompt OR `.git` / `origin` exists:** Invoke a subagent (`EnableMCPTools: true` so GitHub MCP tools are available when connected) to run Mode A of [git-delivery-agent.md](./references/git-delivery-agent.md): bootstrap/sync `<base-branch>`, create a GitHub Issue (if MCP available) + `docs/tasks/...md`, and switch to the feature/fix branch.
+   - **Only if `Repository` is set in `AGENTS.md`/prompt OR `.git` / `origin` exists:** Invoke a subagent (`Model: "flash"`, `EnableMCPTools: true` so GitHub MCP tools are available when connected) to run Mode A of [git-delivery-agent.md](./references/git-delivery-agent.md): bootstrap/sync `<base-branch>`, create a GitHub Issue (if MCP available) + `docs/tasks/...md`, and switch to the feature/fix branch.
    - **If no Git repo is configured:** Skip `git-delivery-agent.md` and proceed normally in the workspace.
 
 2. **Stage 1 — BA Agent ([ba-agent.md](./references/ba-agent.md)):**
@@ -40,12 +45,12 @@ One unified pipeline handles **both** greenfield builds (`TASK-001`) and feature
    - Implement (or extend) `backend/` and `frontend/` in parallel strictly to `docs/architecture/`, with unit tests and typecheck/build verification.
 
 5. **Stage 4 — Code Formatter & Code Reviewer Gates:**
-   - **Step 4A ([code-formatter-agent.md](./references/code-formatter-agent.md)):** Format/lint changed code and re-run unit tests + build.
-   - **Step 4B ([code-reviewer-agent.md](./references/code-reviewer-agent.md)):** Audit code (or `git diff <base>...HEAD`) for secret hygiene, contracts, concurrency, and security in `docs/review/code_review.md`. Loop fixes back to Dev → Formatter → Reviewer until **`APPROVED`**.
+   - **Step 4A ([code-formatter-agent.md](./references/code-formatter-agent.md)):** Invoke with `Model: "flash"` scoped to changed/added files (`git diff --name-only <base>...HEAD` + untracked changes), then re-run unit tests + build.
+   - **Step 4B ([code-reviewer-agent.md](./references/code-reviewer-agent.md)):** Audit strictly `git diff <base>...HEAD` + new files (plus referenced contract sections in `docs/architecture/02-api-contracts.md`) for secret hygiene, contracts, concurrency, and security in `docs/review/code_review.md`. Loop fixes back to Dev → Formatter → Reviewer until **`APPROVED`**.
 
 6. **Stage 5 — Runtime & QA Agent ([qa-agent.md](./references/qa-agent.md)):**
    - Start/rebuild runtime (e.g., `docker compose up -d --build --wait`), add/run black-box E2E tests in `tests/` against `docs/requirements/`, fix any defects via Dev → Formatter → Reviewer → QA, and record observed results in `docs/qa/test_report.md`.
 
 7. **Stage 6 — Conditional Git Push & MR/PR Ready (`git-delivery-agent.md`):**
-   - **Only if Git/repo was configured in Step 1:** Run Mode B of [git-delivery-agent.md](./references/git-delivery-agent.md) (`EnableMCPTools: true`) to mark `docs/tasks/...md` as `MERGE_READY`, commit & push the branch, create/mark the PR/MR ready (`create_pull_request` via MCP if connected, else `gh`/fallback), and comment on the linked GitHub Issue (never auto-merge).
+   - **Only if Git/repo was configured in Step 1:** Run Mode B of [git-delivery-agent.md](./references/git-delivery-agent.md) (`Model: "flash"`, `EnableMCPTools: true`) to mark `docs/tasks/...md` as `MERGE_READY`, commit & push the branch, create/mark the PR/MR ready (`create_pull_request` / `open_merge_request` via MCP if connected, else `gh`/fallback), and comment on the linked GitHub Issue (never auto-merge).
    - **If no Git repo is configured:** Complete normally and present the summary and verification results.

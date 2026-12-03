@@ -11,6 +11,6 @@
   - If a formatter is not installed locally, run it inside an ephemeral Docker container matching the project's runtime—or report cleanly if formatting tools are not configured yet and recommend adding them.
 
 ## Verification & Output
-1. Run formatting/linting across modified source and test folders.
+1. **Scope to Changed Files (Incremental Changes):** Format and lint **only** files modified or added on the active task (`git diff --name-only <base-branch>...HEAD` + modified/untracked working-tree source/test files) rather than scanning untouched directories; format full source/test trees only on initial greenfield builds.
 2. Re-run the backend test suite and frontend typecheck/build (`tsc --noEmit` / `npm run build`) after formatting to guarantee zero regressions.
 3. Produce a concise summary (or `docs/review/formatting_summary.md` if requested) listing tools run, files reformatted, remaining lint warnings, and post-format test/build pass results.
