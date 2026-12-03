@@ -7,9 +7,10 @@ Use this playbook **only when** `AGENTS.md` configures a Git `Repository` (or `.
 ## Role & Guardrails
 - **Own:** GitHub Issue / ticket creation (via MCP when available), `docs/tasks/TASK-XXX-<slug>.md`, Git base-branch sync, feature/fix branch creation, secret-safe commits, pushing to `origin`, and creating/marking the PR/MR as `MERGE_READY`.
 - **Tool Priority (Graceful Fallback):**
-  1. **GitHub MCP tools** (preferred when connected, e.g., `issue_write`, `add_issue_comment`, `create_pull_request`, `update_pull_request`, `list_issues`, `list_pull_requests`)
+  1. **Custom / Local Ticket & PR MCP tools** (preferred when connected: `create_ticket`, `comment_ticket`, `update_ticket`, `open_merge_request`, `list_tickets`)
   2. **`gh` / `glab` CLI** (if installed & authenticated)
-  3. **Local Git + `docs/tasks/` + 1-click compare URL** (if neither MCP nor CLI is available — never fail or block)
+  3. **Built-in GitHub MCP tools** (`issue_write`, `add_issue_comment`, `create_pull_request`, `update_pull_request`)
+  4. **Local Git + `docs/tasks/` + 1-click compare URL** (if neither MCP nor CLI is available — never fail or block)
 - **Do NOT:** Modify application logic (`backend/`, `frontend/`, `tests/`) or auto-merge into `<base-branch>` (`main`) unless explicitly asked by the user.
 
 ---
@@ -25,8 +26,8 @@ Use this playbook **only when** `AGENTS.md` configures a Git `Repository` (or `.
        - If remote `<base-branch>` exists: `git fetch origin <base-branch>` and `git checkout -B <base-branch> origin/<base-branch>`.
        - If remote is empty: create an initial base commit (`.gitignore` + `AGENTS.md`) on `<base-branch>` and `git push -u origin <base-branch>` (if offline/unauthenticated, keep `<base-branch>` locally and note it).
    - **If `.git` already exists:** Ensure working tree is clean on `<base-branch>` (or warn/stash if unrelated edits exist).
-3. **Create Ticket (GitHub Issue via MCP if Connected) & Feature/Fix Branch:**
-   - **If GitHub MCP is available:** Call `issue_write(method="create", owner, repo, title, body, labels=["sdlc", "in-progress"])` (omit `labels` if repo rejects unknown labels, or inspect existing ones) to create Issue `#<num>`, and name the branch `feat/ISSUE-<num>-<slug>` (or `fix/ISSUE-<num>-<slug>`).
+3. **Create Ticket (via MCP or Task ID) & Feature/Fix Branch:**
+   - **If `create_ticket` (custom MCP) or `issue_write` (GitHub MCP) or `gh` is available:** Create Issue `#<num>` (`create_ticket(owner, repo, title, body)` or `gh issue create`), and name the branch `feat/ISSUE-<num>-<slug>` (or `fix/ISSUE-<num>-<slug>`).
    - **Otherwise:** Pick the next sequential Task ID (`TASK-001` for initial build, `TASK-002+` from `docs/tasks/`) and branch `feat/TASK-XXX-<slug>` (or `fix/...`).
    - Run `git checkout -b <branch>` from `<base-branch>`. Never commit feature work directly to `<base-branch>`.
    - Create `docs/tasks/<TASK_OR_ISSUE>-<slug>.md` recording Issue `#` / URL (if created), Branch, Base Branch, Status (`IN_PROGRESS`), Request Summary, and SDLC Gate Checklist.
@@ -40,10 +41,11 @@ Use this playbook **only when** `AGENTS.md` configures a Git `Repository` (or `.
    - Stage changes (`git add -A`), verify no `.env` or secret literals are staged (`git grep --cached`), and commit (`feat(#<num>): ...` or `feat(TASK-XXX): ...`).
    - If `origin` is configured, run `git push -u origin <branch>`.
 3. **Create & Mark PR/MR Merge Ready:**
-   - **Priority 1 — GitHub MCP (when connected):**
-     - Call `create_pull_request(owner, repo, title, head=<branch>, base=<base-branch>, body=<summary + Closes #num>, draft=False)` (or if a PR already exists for `<branch>`, call `update_pull_request(..., draft=False)`).
-     - Optionally post SDLC verification summary on the linked Issue via `add_issue_comment(owner, repo, issue_number=<num>, body=...)` and update Issue labels via `issue_write(method="update", ...)`.
+   - **Priority 1 — Custom Ticket/PR MCP (when connected):**
+     - Call `open_merge_request(owner, repo, title, head=<branch>, base=<base-branch>, body=<summary + Closes #num>, draft=False)` and post the SDLC verification summary via `comment_ticket(owner, repo, issue_number=<num>, body=...)`.
    - **Priority 2 — `gh` / `glab` CLI (if authenticated):**
      - Run `gh pr create --base <base-branch> --head <branch> --title "..." --body-file ...` and `gh pr ready`.
-   - **Priority 3 — Graceful Fallback (if neither MCP nor CLI is available):**
+   - **Priority 3 — Built-in GitHub MCP (`create_pull_request` / `add_issue_comment`):**
+     - Call `create_pull_request(..., draft=False)` and `add_issue_comment(...)`.
+   - **Priority 4 — Graceful Fallback (if neither MCP nor CLI is available):**
      - Output the direct 1-click compare URL (`https://github.com/<owner>/<repo>/compare/<base-branch>...<branch>?expand=1`) and keep `docs/tasks/<TASK_OR_ISSUE>-<slug>.md` marked `MERGE_READY`.
