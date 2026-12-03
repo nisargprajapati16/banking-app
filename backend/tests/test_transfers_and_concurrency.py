@@ -423,3 +423,62 @@ def test_bidirectional_concurrent_transfers_no_deadlock(app) -> None:
         ).json()["balance"]
         assert a_bal == "90.00"
         assert b_bal == "110.00"
+
+
+def test_transfers_to_and_from_current_accounts(
+    client: TestClient, db: DatabaseManager
+) -> None:
+    alice = register_and_login(client, full_name="Alice", email="alice@example.com")
+    bob = register_and_login(client, full_name="Bob", email="bob@example.com")
+
+    a_chk = open_account(client, alice["headers"], account_type="checking")
+    a_cur = open_account(client, alice["headers"], account_type="current")
+    b_cur = open_account(client, bob["headers"], account_type="current")
+
+    deposit_funds(client, alice["headers"], a_chk["id"], "200.00")
+    deposit_funds(client, alice["headers"], a_cur["id"], "50.00")
+
+    # Checking -> Current (own accounts by ID)
+    t_to_cur = client.post(
+        "/api/v1/transfers",
+        json={
+            "source_account_id": a_chk["id"],
+            "destination_account_id": a_cur["id"],
+            "amount": "100.00",
+            "description": "Fund current account",
+        },
+        headers={**alice["headers"], "Idempotency-Key": "cur-transfer-1"},
+    )
+    assert t_to_cur.status_code == 201
+    assert t_to_cur.json()["transfer"]["source_balance_after"] == "100.00"
+
+    # Current -> Current (cross-customer by account_number)
+    t_from_cur = client.post(
+        "/api/v1/transfers",
+        json={
+            "source_account_id": a_cur["id"],
+            "destination_account_number": b_cur["account_number"],
+            "amount": "75.50",
+            "description": "Vendor payment",
+        },
+        headers={**alice["headers"], "Idempotency-Key": "cur-transfer-2"},
+    )
+    assert t_from_cur.status_code == 201
+    assert t_from_cur.json()["transfer"]["source_balance_after"] == "74.50"
+
+    a_cur_detail = client.get(
+        f"/api/v1/accounts/{a_cur['id']}", headers=alice["headers"]
+    ).json()
+    b_cur_detail = client.get(
+        f"/api/v1/accounts/{b_cur['id']}", headers=bob["headers"]
+    ).json()
+    assert a_cur_detail["balance"] == "74.50"
+    assert b_cur_detail["balance"] == "75.50"
+
+    b_hist = client.get(
+        f"/api/v1/accounts/{b_cur['id']}/transactions", headers=bob["headers"]
+    ).json()
+    assert len(b_hist["items"]) == 1
+    assert b_hist["items"][0]["transaction_type"] == "transfer_in"
+    assert b_hist["items"][0]["amount"] == "75.50"
+    assert b_hist["items"][0]["counterparty_account_number"] == a_cur["account_number"]

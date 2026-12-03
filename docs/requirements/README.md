@@ -3,7 +3,7 @@
 ## 1. Overview & MVP Scope
 This document suite defines the business requirements, domain rules, and testable Acceptance Criteria for the **Banking Application MVP**.
 
-The MVP enables individual banking customers to register, authenticate, open `checking` and `savings` accounts, deposit and withdraw funds, execute atomic internal transfers to other accounts, and review paginated transaction histories. Administrative users (`admin` role) can inspect all customer accounts, freeze or unfreeze accounts for compliance or fraud prevention, and audit all security- and ledger-relevant events.
+The MVP enables individual banking customers to register, authenticate, open `checking`, `savings`, and `current` accounts, deposit and withdraw funds, execute atomic internal transfers to other accounts, and review paginated transaction histories. Administrative users (`admin` role) can inspect all customer accounts, freeze or unfreeze accounts for compliance or fraud prevention, and audit all security- and ledger-relevant events.
 
 ### Out of Scope for MVP
 - Multi-currency accounts and foreign exchange (MVP operates in a single currency: **USD**).
@@ -26,7 +26,7 @@ The MVP enables individual banking customers to register, authenticate, open `ch
 
 ## 3. Domain Glossary
 
-- **Account:** A customer-owned financial container of type `checking` or `savings` with a unique human-readable account number, a monetary balance, and a lifecycle status (`active` or `frozen`).
+- **Account:** A customer-owned financial container of type `checking`, `savings`, or `current` with a unique human-readable account number, a monetary balance, and a lifecycle status (`active` or `frozen`).
 - **Monetary Amount:** A USD value represented with at most **2 decimal places** (exact cent precision, e.g., `100.50` = `10050` cents). Floating-point rounding drift is strictly prohibited.
 - **Ledger Transaction:** An immutable record of a balance-affecting operation (`deposit`, `withdrawal`, `transfer_out`, `transfer_in`) tied to an account, recording the amount and resulting balance snapshot.
 - **Internal Transfer:** An atomic movement of funds from a source account to a distinct destination account within the banking system.
@@ -74,7 +74,7 @@ Implementation and verification should proceed incrementally in the following de
    - Establishes identity, roles (`customer`, `admin`), authentication boundaries, and audit recording.
 2. **Phase 2 — Account Lifecycle (`02-accounts`):**
    - `US-02.1` → `US-02.2` → `US-02.3`
-   - Enables customers to open `checking`/`savings` accounts and view balances under ownership isolation.
+   - Enables customers to open `checking`/`savings`/`current` accounts and view balances under ownership isolation.
 3. **Phase 3 — Single-Account Money Movement (`03-deposits-and-withdrawals`):**
    - `US-03.1` → `US-03.2`
    - Enforces positive 2-decimal amounts, non-negative balance invariants, concurrency protection on withdrawals, and frozen-account guards.

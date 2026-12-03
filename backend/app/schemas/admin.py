@@ -4,6 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, field_validator
 
+from app.schemas.account import AccountType
 from app.schemas.common import PaginationMeta, StrictRequestModel
 
 AuditAction = Literal[
@@ -33,7 +34,7 @@ class AdminAccountOwner(BaseModel):
 class AdminAccountResponse(BaseModel):
     id: str
     account_number: str
-    account_type: Literal["checking", "savings"]
+    account_type: AccountType
     nickname: str | None
     status: Literal["active", "frozen"]
     balance: str

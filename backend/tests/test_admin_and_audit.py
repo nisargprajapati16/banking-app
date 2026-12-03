@@ -155,3 +155,52 @@ def test_ledger_and_audit_immutability_triggers(
 
         with pytest.raises(sqlite3.DatabaseError, match="immutable"):
             conn.execute("DELETE FROM audit_logs")
+
+
+def test_admin_filter_accounts_by_type_including_current(
+    client: TestClient, db: DatabaseManager
+) -> None:
+    alice = register_and_login(
+        client, full_name="Alice Morgan", email="alice@example.com"
+    )
+    bob = register_and_login(client, full_name="Bob Carter", email="bob@example.com")
+    admin = seed_and_login_admin(client, db)
+
+    chk = open_account(client, alice["headers"], account_type="checking")
+    sav = open_account(client, alice["headers"], account_type="savings")
+    cur = open_account(
+        client, bob["headers"], account_type="current", nickname="Bob Current"
+    )
+    deposit_funds(client, bob["headers"], cur["id"], "300.00")
+
+    # Filter by account_type=current
+    cur_resp = client.get(
+        "/api/v1/admin/accounts?account_type=current", headers=admin["headers"]
+    )
+    assert cur_resp.status_code == 200
+    cur_body = cur_resp.json()
+    assert cur_body["pagination"]["total_count"] == 1
+    assert cur_body["items"][0]["id"] == cur["id"]
+    assert cur_body["items"][0]["account_type"] == "current"
+    assert cur_body["items"][0]["balance"] == "300.00"
+    assert cur_body["items"][0]["owner"]["email"] == "bob@example.com"
+
+    # Filter by checking & savings also work
+    chk_resp = client.get(
+        "/api/v1/admin/accounts?account_type=checking", headers=admin["headers"]
+    )
+    assert chk_resp.status_code == 200
+    assert [i["id"] for i in chk_resp.json()["items"]] == [chk["id"]]
+
+    sav_resp = client.get(
+        "/api/v1/admin/accounts?account_type=savings", headers=admin["headers"]
+    )
+    assert sav_resp.status_code == 200
+    assert [i["id"] for i in sav_resp.json()["items"]] == [sav["id"]]
+
+    # Unsupported account_type query param rejected with 422 VALIDATION_ERROR
+    bad_resp = client.get(
+        "/api/v1/admin/accounts?account_type=crypto", headers=admin["headers"]
+    )
+    assert bad_resp.status_code == 422
+    assert bad_resp.json()["error"]["code"] == "VALIDATION_ERROR"

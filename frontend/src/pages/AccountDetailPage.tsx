@@ -15,7 +15,11 @@ import type {
   Transaction,
   TransactionFilterType,
 } from "../types/api";
-import { formatDateTime, formatUsd } from "../utils/format";
+import {
+  formatAccountTypeLabel,
+  formatDateTime,
+  formatUsd,
+} from "../utils/format";
 
 export function AccountDetailPage() {
   const { accountId } = useParams<{ accountId: string }>();
@@ -159,13 +163,13 @@ export function AccountDetailPage() {
                 <div>
                   <div className="flex items-center gap-3">
                     <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-slate-700">
-                      {account.account_type}
+                      {formatAccountTypeLabel(account.account_type)}
                     </span>
                     <StatusBadge status={account.status} />
                   </div>
                   <h1 className="mt-2 text-2xl font-bold text-slate-900">
                     {account.nickname ||
-                      `${account.account_type === "checking" ? "Checking" : "Savings"} Account`}
+                      `${formatAccountTypeLabel(account.account_type)} Account`}
                   </h1>
                   <p className="mt-1 font-mono text-sm text-slate-500">
                     {account.account_number}

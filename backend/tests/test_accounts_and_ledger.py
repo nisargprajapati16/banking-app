@@ -314,3 +314,78 @@ def test_transaction_history_pagination_and_filters(
         ).status_code
         == 422
     )
+
+
+def test_current_account_lifecycle_deposit_withdraw_and_history(
+    client: TestClient, db: DatabaseManager
+) -> None:
+    alice = register_and_login(client, full_name="Alice", email="alice@example.com")
+    bob = register_and_login(client, full_name="Bob", email="bob@example.com")
+
+    chk = open_account(client, alice["headers"], account_type="checking")
+    cur = open_account(
+        client,
+        alice["headers"],
+        account_type="current",
+        nickname="  Main Current  ",
+    )
+    bob_cur = open_account(client, bob["headers"], account_type="current")
+
+    assert cur["account_type"] == "current"
+    assert cur["nickname"] == "Main Current"
+    assert cur["status"] == "active"
+    assert cur["balance"] == "0.00"
+    assert cur["currency"] == "USD"
+
+    # Listed among Alice's accounts (and Bob's current account excluded)
+    listed = client.get("/api/v1/accounts", headers=alice["headers"])
+    assert listed.status_code == 200
+    items = listed.json()["items"]
+    assert {item["id"] for item in items} == {chk["id"], cur["id"]}
+    cur_listed = next(item for item in items if item["id"] == cur["id"])
+    assert cur_listed["account_type"] == "current"
+
+    # Single-account detail endpoint returns current account
+    detail = client.get(f"/api/v1/accounts/{cur['id']}", headers=alice["headers"])
+    assert detail.status_code == 200
+    assert detail.json()["account_type"] == "current"
+    assert detail.json()["balance"] == "0.00"
+
+    # Cross-customer access to Bob's current account is still denied
+    assert (
+        client.get(
+            f"/api/v1/accounts/{bob_cur['id']}", headers=alice["headers"]
+        ).status_code
+        == 403
+    )
+
+    # Deposit into current account
+    dep = deposit_funds(
+        client, alice["headers"], cur["id"], "500.00", "Client retainer"
+    )
+    assert dep["transaction"]["transaction_type"] == "deposit"
+    assert dep["transaction"]["balance_after"] == "500.00"
+    assert dep["account"]["balance"] == "500.00"
+
+    # Withdraw from current account
+    wd = client.post(
+        f"/api/v1/accounts/{cur['id']}/withdraw",
+        json={"amount": "125.25", "description": "Office rent"},
+        headers=alice["headers"],
+    )
+    assert wd.status_code == 201
+    assert wd.json()["transaction"]["transaction_type"] == "withdrawal"
+    assert wd.json()["transaction"]["balance_after"] == "374.75"
+    assert wd.json()["account"]["balance"] == "374.75"
+
+    # Transaction history reflects both operations accurately
+    hist = client.get(
+        f"/api/v1/accounts/{cur['id']}/transactions", headers=alice["headers"]
+    )
+    assert hist.status_code == 200
+    hist_items = hist.json()["items"]
+    assert len(hist_items) == 2
+    assert hist_items[0]["transaction_type"] == "withdrawal"
+    assert hist_items[0]["balance_after"] == "374.75"
+    assert hist_items[1]["transaction_type"] == "deposit"
+    assert hist_items[1]["balance_after"] == "500.00"

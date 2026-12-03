@@ -1,6 +1,6 @@
 export type UserRole = "customer" | "admin";
 
-export type AccountType = "checking" | "savings";
+export type AccountType = "checking" | "savings" | "current";
 
 export type AccountStatus = "active" | "frozen";
 

@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx
+
 from conftest import (
     assert_error_envelope,
     assert_money_str,

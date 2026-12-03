@@ -96,6 +96,7 @@ export function OpenAccountModal({
             >
               <option value="checking">Checking Account</option>
               <option value="savings">Savings Account</option>
+              <option value="current">Current Account</option>
             </select>
           </div>
 

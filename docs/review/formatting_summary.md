@@ -1,15 +1,14 @@
 # Code Formatting & Lint Summary
 
-## Tools Executed
+## Tools Executed (Latest Run — `feat/TASK-001-current-account`)
 
 1. **Python Formatter & Linter (`backend/` & `tests/`):**
-   - `ruff check --fix backend tests` (removed/fixed 37 lint/import issues; remaining `B008` FastAPI `Depends(...)` defaults and `E501` long literals noted as standard FastAPI/test style)
-   - `ruff format backend tests` → **20 files reformatted, 36 files left unchanged**
+   - `ruff format backend tests` → **57 files left unchanged** (after fixes for `B-1`, `W-6`, `N-5`)
    - `ruff check --select F,I --fix backend tests` → **All checks passed!**
 2. **Frontend Formatter (`frontend/src/`):**
-   - `npx --yes prettier --write 'src/**/*.{ts,tsx,css}'` → formatted 26 `.ts`/`.tsx` files (`src/index.css` unchanged)
+   - `npx --yes prettier --write 'src/**/*.{ts,tsx,css}'` → all 27 files Prettier-formatted
 
 ## Post-Format Verification
 
-- **Backend Unit & Concurrency Tests (`cd backend && pytest -v`):** **69 passed, 1 warning in 2.73s**
-- **Docker Compose Build & Health (`docker compose up -d --build --wait`):** `banking-backend` **Healthy**, `banking-frontend` **Healthy**
+- **Backend Unit, Migration & Concurrency Tests (`cd backend && .venv/bin/pytest -v`):** **74 passed, 1 warning in 1.15s**
+- **Docker Image Build (`docker compose build frontend backend`):** `banking_app_agents-backend` & `banking_app_agents-frontend` (`tsc --noEmit && vite build`) **Built** cleanly

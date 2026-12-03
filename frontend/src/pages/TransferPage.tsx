@@ -7,6 +7,7 @@ import { ErrorBanner } from "../components/ErrorBanner";
 import { Layout } from "../components/Layout";
 import type { Account, TransferRequest, TransferResponse } from "../types/api";
 import {
+  formatAccountTypeLabel,
   formatDateTime,
   formatUsd,
   generateIdempotencyKey,
@@ -308,7 +309,8 @@ export function TransferPage() {
               >
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
-                    {acc.account_number} — {acc.nickname || acc.account_type} (
+                    {acc.account_number} —{" "}
+                    {acc.nickname || formatAccountTypeLabel(acc.account_type)} (
                     {formatUsd(acc.balance)})
                     {acc.status === "frozen" ? " [FROZEN]" : ""}
                   </option>
@@ -380,8 +382,9 @@ export function TransferPage() {
                     {otherOwnAccounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
                         {acc.account_number} —{" "}
-                        {acc.nickname || acc.account_type} (
-                        {formatUsd(acc.balance)})
+                        {acc.nickname ||
+                          formatAccountTypeLabel(acc.account_type)}{" "}
+                        ({formatUsd(acc.balance)})
                         {acc.status === "frozen" ? " [FROZEN]" : ""}
                       </option>
                     ))}

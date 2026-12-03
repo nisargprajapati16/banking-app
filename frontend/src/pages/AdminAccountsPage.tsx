@@ -12,7 +12,11 @@ import type {
   AdminAccount,
   PaginationMeta,
 } from "../types/api";
-import { formatDateTime, formatUsd } from "../utils/format";
+import {
+  formatAccountTypeLabel,
+  formatDateTime,
+  formatUsd,
+} from "../utils/format";
 
 export function AdminAccountsPage() {
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
@@ -181,6 +185,7 @@ export function AdminAccountsPage() {
                 <option value="">All Types</option>
                 <option value="checking">Checking</option>
                 <option value="savings">Savings</option>
+                <option value="current">Current</option>
               </select>
             </div>
 
@@ -229,8 +234,8 @@ export function AdminAccountsPage() {
                         <div className="font-mono text-xs font-semibold text-slate-900">
                           {acc.account_number}
                         </div>
-                        <div className="mt-0.5 text-xs capitalize text-slate-500">
-                          {acc.account_type}
+                        <div className="mt-0.5 text-xs text-slate-500">
+                          {formatAccountTypeLabel(acc.account_type)}
                           {acc.nickname ? ` • ${acc.nickname}` : ""}
                         </div>
                       </td>

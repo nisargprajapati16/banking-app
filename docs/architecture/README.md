@@ -7,7 +7,7 @@ This directory defines the complete, implementation-ready technical architecture
 | Document | Scope |
 | :--- | :--- |
 | [README.md](./README.md) | High-level system architecture, component diagram, Architecture Decision Records (ADRs), and end-to-end story traceability matrix (`US-01.1` – `US-06.4`). |
-| [01-database-schema.md](./01-database-schema.md) | SQLite WAL configuration, full DDL (`CREATE TABLE`, `CHECK`, `FOREIGN KEY`, `UNIQUE`), integer-cent monetary columns, append-only immutability triggers, indexes, and admin bootstrap strategy. |
+| [01-database-schema.md](./01-database-schema.md) | SQLite WAL configuration, full DDL (`CREATE TABLE`, `CHECK`, `FOREIGN KEY`, `UNIQUE`), integer-cent monetary columns, append-only immutability triggers, indexes, idempotent schema migrations, and admin bootstrap strategy. |
 | [02-api-contracts.md](./02-api-contracts.md) | RESTful `/api/v1` endpoint specifications, authentication & `Idempotency-Key` headers, exact decimal string payloads, pagination/filter contracts, standard error envelope, and HTTP status codes. |
 | [03-security-and-concurrency.md](./03-security-and-concurrency.md) | Password hashing, JWT + session revocation lifecycle, RBAC & ownership guards, SQLite `BEGIN IMMEDIATE` serialization, deadlock-free transfers, idempotency race safety, and failure-safe audit logging. |
 | [04-project-structure-and-frontend.md](./04-project-structure-and-frontend.md) | `backend/` and `frontend/` directory layouts, backend layered architecture, React + TypeScript + Tailwind CSS routing/component architecture, and local dev/test configuration. |

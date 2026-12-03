@@ -11,8 +11,8 @@ As an administrator, I want to view a paginated list of all customer accounts ac
 
 ### Business Rules & Constraints
 - Strictly restricted to authenticated users with role `admin`. Any `customer` or unauthenticated caller must be rejected.
-- Returns account ID, account number, account type (`checking` or `savings`), status (`active` or `frozen`), balance (2 decimal places), owner user ID, owner name/email, and creation timestamp.
-- Supports pagination (`page`, `page_size`) and optional filtering by `status` (`active`, `frozen`), `account_type` (`checking`, `savings`), or owner/account search query.
+- Returns account ID, account number, account type (`checking`, `savings`, or `current`), status (`active` or `frozen`), balance (2 decimal places), owner user ID, owner name/email, and creation timestamp.
+- Supports pagination (`page`, `page_size`) and optional filtering by `status` (`active`, `frozen`), `account_type` (`checking`, `savings`, `current`), or owner/account search query.
 - Read-only overview; viewing accounts does not alter any account state.
 
 ### Acceptance Criteria
@@ -35,6 +35,11 @@ As an administrator, I want to view a paginated list of all customer accounts ac
   **Given** an unauthenticated caller,  
   **When** the caller attempts to access the admin account overview,  
   **Then** the system rejects the request as unauthenticated.
+
+- **AC-5 (Happy Path & Validation — Admin Filters by Account Type including Current):**  
+  **Given** the system has `checking`, `savings`, and `current` accounts across customers,  
+  **When** an authenticated `admin` filters the account overview by `account_type=current`,  
+  **Then** only accounts with type `current` are returned with accurate owner details, statuses, balances, and pagination metadata (and filtering by an unsupported `account_type` outside `checking`, `savings`, `current` is rejected with a validation error).
 
 ---
 

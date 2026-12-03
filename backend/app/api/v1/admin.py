@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import get_db, require_admin
 from app.db.connection import DatabaseManager
+from app.schemas.account import AccountType
 from app.schemas.admin import (
     AdminAccountListResponse,
     AdminAccountResponse,
@@ -30,7 +31,7 @@ def list_all_accounts(
     account_status: Literal["active", "frozen"] | None = Query(
         default=None, alias="status"
     ),
-    account_type: Literal["checking", "savings"] | None = Query(default=None),
+    account_type: AccountType | None = Query(default=None),
     search: str | None = Query(default=None),
     _admin: AuthenticatedUser = Depends(require_admin),
     db: DatabaseManager = Depends(get_db),

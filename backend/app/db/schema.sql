@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     id              TEXT PRIMARY KEY,
     user_id         TEXT NOT NULL REFERENCES users(id),
     account_number  TEXT NOT NULL UNIQUE,
-    account_type    TEXT NOT NULL CHECK (account_type IN ('checking', 'savings')),
+    account_type    TEXT NOT NULL CHECK (account_type IN ('checking', 'savings', 'current')),
     nickname        TEXT NULL CHECK (nickname IS NULL OR (length(trim(nickname)) >= 1 AND length(nickname) <= 64)),
     status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'frozen')),
     balance_cents   INTEGER NOT NULL DEFAULT 0 CHECK (balance_cents >= 0),

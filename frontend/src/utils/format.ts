@@ -1,3 +1,18 @@
+import type { AccountType } from "../types/api";
+
+const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
+  checking: "Checking",
+  savings: "Savings",
+  current: "Current",
+};
+
+/**
+ * Maps an API account_type enum value to its display label.
+ */
+export function formatAccountTypeLabel(accountType: AccountType): string {
+  return ACCOUNT_TYPE_LABELS[accountType] ?? accountType;
+}
+
 /**
  * Formats a backend-returned decimal USD string directly with a `$` prefix
  * without converting through JS floating-point Number arithmetic.

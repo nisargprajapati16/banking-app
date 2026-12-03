@@ -6,6 +6,7 @@ import uuid
 
 import httpx
 import pytest
+
 from conftest import (
     assert_error_envelope,
     assert_money_str,
@@ -199,3 +200,151 @@ def test_us_02_3_ac1_to_ac4_single_account_details_and_isolation(
         401,
         "UNAUTHENTICATED",
     )
+
+
+def test_us_02_1_ac6_open_current_account_with_and_without_nickname(
+    http_client: httpx.Client,
+    make_customer,
+    admin_token: str,
+) -> None:
+    """US-02.1 AC-6: Open current accounts with/without nickname, 0.00 balance, unique numbers, audit logs."""
+    cust = make_customer("Current Account Owner")
+
+    cur_plain = open_account(http_client, cust["token"], account_type="current")
+    cur_named = open_account(
+        http_client,
+        cust["token"],
+        account_type="current",
+        nickname="  Main Current  ",
+    )
+
+    assert cur_plain["id"] != cur_named["id"]
+    assert cur_plain["account_number"] != cur_named["account_number"]
+    assert cur_plain["user_id"] == cust["user"]["id"]
+    assert cur_plain["account_type"] == "current"
+    assert cur_plain["nickname"] is None
+    assert cur_plain["status"] == "active"
+    assert cur_plain["currency"] == "USD"
+    assert_money_str(cur_plain["balance"], "0.00")
+    assert_utc_timestamp(cur_plain["created_at"])
+    assert_utc_timestamp(cur_plain["updated_at"])
+
+    assert cur_named["account_type"] == "current"
+    assert cur_named["nickname"] == "Main Current"
+    assert cur_named["status"] == "active"
+    assert_money_str(cur_named["balance"], "0.00")
+
+    # Case-sensitive enum & initial-balance rejection apply to current accounts too
+    upper_resp = http_client.post(
+        "/api/v1/accounts",
+        json={"account_type": "CURRENT"},
+        headers=cust["headers"],
+    )
+    assert_error_envelope(upper_resp, 422, "VALIDATION_ERROR")
+
+    funded_resp = http_client.post(
+        "/api/v1/accounts",
+        json={"account_type": "current", "balance": "100.00"},
+        headers=cust["headers"],
+    )
+    if funded_resp.status_code == 201:
+        assert_money_str(funded_resp.json()["balance"], "0.00")
+    else:
+        assert_error_envelope(funded_resp, 422, "VALIDATION_ERROR")
+
+    logs = fetch_audit_logs(
+        http_client,
+        admin_token,
+        action="account_created",
+        actor_id=cust["user"]["id"],
+    )
+    target_ids = {item["target_id"] for item in logs["items"]}
+    assert cur_plain["id"] in target_ids
+    assert cur_named["id"] in target_ids
+
+
+def test_us_02_2_ac4_list_owned_accounts_including_current(
+    http_client: httpx.Client,
+    make_customer,
+    admin_token: str,
+) -> None:
+    """US-02.2 AC-4: List returns checking, savings, and current owned accounts while excluding other users."""
+    alice = make_customer("Alice AllTypes")
+    bob = make_customer("Bob CurrentOnly")
+
+    alice_chk = open_account(http_client, alice["token"], "checking")
+    alice_sav = open_account(http_client, alice["token"], "savings")
+    alice_cur = open_account(
+        http_client, alice["token"], "current", nickname="Operating"
+    )
+    bob_cur = open_account(http_client, bob["token"], "current")
+
+    deposit_funds(http_client, alice["token"], alice_chk["id"], "250.00")
+    deposit_funds(http_client, alice["token"], alice_sav["id"], "1000.50")
+    deposit_funds(http_client, alice["token"], alice_cur["id"], "425.75")
+    deposit_funds(http_client, bob["token"], bob_cur["id"], "888.00")
+    freeze_account_as_admin(
+        http_client, admin_token, alice_sav["id"], "Mixed status list check"
+    )
+
+    resp = http_client.get("/api/v1/accounts", headers=alice["headers"])
+    assert resp.status_code == 200
+    items = resp.json()["items"]
+    assert len(items) == 3
+    by_id = {item["id"]: item for item in items}
+    assert set(by_id.keys()) == {alice_chk["id"], alice_sav["id"], alice_cur["id"]}
+    assert bob_cur["id"] not in by_id
+
+    assert by_id[alice_cur["id"]]["account_type"] == "current"
+    assert by_id[alice_cur["id"]]["status"] == "active"
+    assert by_id[alice_cur["id"]]["nickname"] == "Operating"
+    assert_money_str(by_id[alice_cur["id"]]["balance"], "425.75")
+
+
+def test_us_02_3_ac5_view_own_current_account_and_isolation(
+    http_client: httpx.Client,
+    make_customer,
+    admin_token: str,
+) -> None:
+    """US-02.3 AC-5: Owner views active/frozen current account details; cross-customer access is denied."""
+    alice = make_customer("Alice CurrentDetail")
+    bob = make_customer("Bob CurrentDetail")
+
+    alice_cur = open_account(
+        http_client, alice["token"], "current", nickname="Everyday"
+    )
+    deposit_funds(http_client, alice["token"], alice_cur["id"], "425.75")
+
+    active_resp = http_client.get(
+        f"/api/v1/accounts/{alice_cur['id']}", headers=alice["headers"]
+    )
+    assert active_resp.status_code == 200
+    active_data = active_resp.json()
+    assert active_data["account_type"] == "current"
+    assert active_data["status"] == "active"
+    assert_money_str(active_data["balance"], "425.75")
+
+    freeze_account_as_admin(
+        http_client, admin_token, alice_cur["id"], "Current detail freeze check"
+    )
+    frozen_resp = http_client.get(
+        f"/api/v1/accounts/{alice_cur['id']}", headers=alice["headers"]
+    )
+    assert frozen_resp.status_code == 200
+    frozen_data = frozen_resp.json()
+    assert frozen_data["account_type"] == "current"
+    assert frozen_data["status"] == "frozen"
+    assert_money_str(frozen_data["balance"], "425.75")
+
+    cross_resp = http_client.get(
+        f"/api/v1/accounts/{alice_cur['id']}", headers=bob["headers"]
+    )
+    assert_error_envelope(cross_resp, 403, "ACCOUNT_OWNERSHIP_REQUIRED")
+    logs = fetch_audit_logs(
+        http_client,
+        admin_token,
+        action="access_denied",
+        actor_id=bob["user"]["id"],
+        target_id=alice_cur["id"],
+    )
+    assert len(logs["items"]) >= 1

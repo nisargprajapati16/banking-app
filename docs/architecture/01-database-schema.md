@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     id              TEXT PRIMARY KEY,                  -- UUIDv4 string
     user_id         TEXT NOT NULL REFERENCES users(id),
     account_number  TEXT NOT NULL UNIQUE,              -- Human-readable e.g. 'ACC-10000001'
-    account_type    TEXT NOT NULL CHECK (account_type IN ('checking', 'savings')),
+    account_type    TEXT NOT NULL CHECK (account_type IN ('checking', 'savings', 'current')),
     nickname        TEXT NULL CHECK (nickname IS NULL OR (length(trim(nickname)) >= 1 AND length(nickname) <= 64)),
     status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'frozen')),
     balance_cents   INTEGER NOT NULL DEFAULT 0 CHECK (balance_cents >= 0),
@@ -246,6 +246,57 @@ END;
 - For every transfer row in `transfers`, **exactly two** rows are written into `ledger_transactions` in the same `BEGIN IMMEDIATE` transaction:
   1. Source row: `account_id = source_account_id`, `transaction_type = 'transfer_out'`, `amount_cents = amount_cents`, `balance_after_cents = new_src_balance`, `transfer_id = transfer.id`, `counterparty_account_id = destination_account_id`.
   2. Destination row: `account_id = destination_account_id`, `transaction_type = 'transfer_in'`, `amount_cents = amount_cents`, `balance_after_cents = new_dst_balance`, `transfer_id = transfer.id`, `counterparty_account_id = source_account_id`.
+
+### 4.5 Idempotent Schema Migration for Existing SQLite Databases (`accounts.account_type`)
+- **Why Required:** SQLite does not support `ALTER TABLE ... MODIFY/DROP CONSTRAINT` for `CHECK` constraints, and `CREATE TABLE IF NOT EXISTS accounts (...)` is a no-op on already-initialized databases (such as a persisted Docker named volume `banking_data` at `/data/banking.db`). Without a migration, inserting `account_type = 'current'` into a pre-existing database fails with `sqlite3.IntegrityError: CHECK constraint failed`.
+- **Execution Point:** Run automatically and idempotently inside `DatabaseManager.init_db()` immediately after `executescript(schema_sql)`.
+- **Detection Logic:**
+  1. Query `sqlite_master` for the existing `accounts` table DDL:
+     ```sql
+     SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'accounts';
+     ```
+  2. Check whether `'current'` is already present in the `account_type` `CHECK` constraint of `accounts.sql` (e.g., match `re.search(r"account_type\s+text\s+not\s+null\s+check\s*\([^)]*'current'", accounts_sql, re.IGNORECASE)`).
+  3. If `'current'` is already present, do nothing (safe, idempotent no-op for fresh and already-migrated databases).
+- **Safe Transactional Table-Rebuild Steps (when `'current'` is missing):**
+  1. **Disable foreign keys outside the transaction** (SQLite ignores `PRAGMA foreign_keys` changes made inside an active transaction):
+     ```sql
+     PRAGMA foreign_keys = OFF;
+     ```
+  2. **Acquire exclusive write lock:**
+     ```sql
+     BEGIN IMMEDIATE;
+     ```
+  3. **Create `accounts_new`** with the updated DDL (`CHECK (account_type IN ('checking', 'savings', 'current'))`) and identical columns/constraints.
+  4. **Copy all existing rows verbatim** using an explicit column list:
+     ```sql
+     INSERT INTO accounts_new (
+         id, user_id, account_number, account_type, nickname,
+         status, balance_cents, currency, created_at, updated_at
+     )
+     SELECT
+         id, user_id, account_number, account_type, nickname,
+         status, balance_cents, currency, created_at, updated_at
+     FROM accounts;
+     ```
+  5. **Drop old `accounts` and rename `accounts_new` -> `accounts`:**
+     ```sql
+     DROP TABLE accounts;
+     ALTER TABLE accounts_new RENAME TO accounts;
+     ```
+     > **Critical SQLite Pitfall Avoided:** Do **not** rename `accounts` to `accounts_old` before dropping it; SQLite 3.26+ automatically rewrites `REFERENCES accounts(id)` in child tables (`transfers`, `ledger_transactions`) to `REFERENCES accounts_old(id)` when `accounts` is renamed. Creating `accounts_new`, copying rows, executing `DROP TABLE accounts`, and then `ALTER TABLE accounts_new RENAME TO accounts` preserves all child `FOREIGN KEY` declarations pointing to `accounts(id)` untouched.
+  6. **Recreate all indexes on `accounts`** (which were dropped with the old `accounts` table):
+     ```sql
+     CREATE INDEX IF NOT EXISTS idx_accounts_user_id ON accounts (user_id, created_at DESC);
+     CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_number ON accounts (account_number);
+     CREATE INDEX IF NOT EXISTS idx_accounts_status_type ON accounts (status, account_type);
+     ```
+  7. **Verify referential integrity before committing:**
+     ```sql
+     PRAGMA foreign_key_check;
+     ```
+     If `PRAGMA foreign_key_check` returns any violation rows, execute `ROLLBACK` and raise an exception so a corrupted database state can never be committed.
+  8. **Commit and restore connection pragmas:**
+     Execute `COMMIT`, and in a `finally` block always restore `PRAGMA foreign_keys = ON;`.
 
 ---
 

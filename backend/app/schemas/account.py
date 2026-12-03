@@ -6,9 +6,11 @@ from pydantic import BaseModel, field_validator
 
 from app.schemas.common import StrictRequestModel
 
+AccountType = Literal["checking", "savings", "current"]
+
 
 class CreateAccountRequest(StrictRequestModel):
-    account_type: Literal["checking", "savings"]
+    account_type: AccountType
     nickname: str | None = None
 
     @field_validator("nickname")
@@ -28,7 +30,7 @@ class AccountResponse(BaseModel):
     id: str
     user_id: str
     account_number: str
-    account_type: Literal["checking", "savings"]
+    account_type: AccountType
     nickname: str | None
     status: Literal["active", "frozen"]
     balance: str

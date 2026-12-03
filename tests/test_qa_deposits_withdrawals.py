@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
+
 from conftest import (
     assert_error_envelope,
     assert_money_str,
@@ -304,3 +305,157 @@ def test_us_03_2_ac7_concurrent_live_http_withdrawals_do_not_overdraw(
         f"/api/v1/accounts/{acc['id']}", headers=alice["headers"]
     ).json()
     assert_money_str(final_acc["balance"], "20.00")
+
+
+def test_us_03_1_ac6_deposit_into_current_account_and_guards(
+    http_client: httpx.Client,
+    make_customer,
+    admin_token: str,
+) -> None:
+    """US-03.1 AC-6: Deposit into active current account with precision, ownership, and frozen guards."""
+    alice = make_customer("Alice CurrentDeposit")
+    bob = make_customer("Bob CurrentDeposit")
+    cur = open_account(http_client, alice["token"], "current")
+    deposit_funds(http_client, alice["token"], cur["id"], "100.00")
+
+    res = deposit_funds(
+        http_client,
+        alice["token"],
+        cur["id"],
+        "75.50",
+        description="  Client retainer  ",
+    )
+    assert res["transaction"]["transaction_type"] == "deposit"
+    assert_money_str(res["transaction"]["amount"], "75.50")
+    assert_money_str(res["transaction"]["balance_after"], "175.50")
+    assert res["transaction"]["description"] == "Client retainer"
+    assert_money_str(res["account"]["balance"], "175.50")
+
+    # Precision guard
+    bad_prec = http_client.post(
+        f"/api/v1/accounts/{cur['id']}/deposit",
+        json={"amount": "12.345"},
+        headers=alice["headers"],
+    )
+    assert_error_envelope(bad_prec, 422, {"INVALID_AMOUNT", "VALIDATION_ERROR"})
+
+    # Ownership guard
+    foreign = http_client.post(
+        f"/api/v1/accounts/{cur['id']}/deposit",
+        json={"amount": "10.00"},
+        headers=bob["headers"],
+    )
+    assert_error_envelope(foreign, 403, "ACCOUNT_OWNERSHIP_REQUIRED")
+
+    # Frozen guard
+    freeze_account_as_admin(
+        http_client, admin_token, cur["id"], "Freeze current deposit check"
+    )
+    frozen = http_client.post(
+        f"/api/v1/accounts/{cur['id']}/deposit",
+        json={"amount": "20.00"},
+        headers=alice["headers"],
+    )
+    assert_error_envelope(frozen, 409, "ACCOUNT_FROZEN")
+    assert_money_str(
+        http_client.get(
+            f"/api/v1/accounts/{cur['id']}", headers=alice["headers"]
+        ).json()["balance"],
+        "175.50",
+    )
+
+    logs = fetch_audit_logs(
+        http_client,
+        admin_token,
+        action="deposit_succeeded",
+        actor_id=alice["user"]["id"],
+        target_id=cur["id"],
+    )
+    assert len(logs["items"]) >= 2
+
+
+def test_us_03_2_ac8_withdraw_from_current_account_and_guards(
+    http_client: httpx.Client,
+    make_customer,
+    admin_token: str,
+) -> None:
+    """US-03.2 AC-8: Withdraw from active current account; enforce overdraw, ownership, concurrency, and frozen guards."""
+    alice = make_customer("Alice CurrentWithdraw")
+    bob = make_customer("Bob CurrentWithdraw")
+    cur = open_account(http_client, alice["token"], "current")
+    deposit_funds(http_client, alice["token"], cur["id"], "175.50")
+
+    w1 = withdraw_funds(http_client, alice["token"], cur["id"], "75.50")
+    assert w1["transaction"]["transaction_type"] == "withdrawal"
+    assert_money_str(w1["transaction"]["amount"], "75.50")
+    assert_money_str(w1["transaction"]["balance_after"], "100.00")
+    assert_money_str(w1["account"]["balance"], "100.00")
+
+    # Overdraw attempt (100.01 > 100.00)
+    overdraw = http_client.post(
+        f"/api/v1/accounts/{cur['id']}/withdraw",
+        json={"amount": "100.01"},
+        headers=alice["headers"],
+    )
+    assert_error_envelope(overdraw, 409, "INSUFFICIENT_FUNDS")
+
+    # Ownership guard
+    foreign = http_client.post(
+        f"/api/v1/accounts/{cur['id']}/withdraw",
+        json={"amount": "10.00"},
+        headers=bob["headers"],
+    )
+    assert_error_envelope(foreign, 403, "ACCOUNT_OWNERSHIP_REQUIRED")
+
+    # Concurrency guard on current account
+    worker_count = 4
+    barrier = threading.Barrier(worker_count)
+
+    def _attempt_withdraw() -> tuple[int, str | None]:
+        with new_http_client(timeout=20.0) as client:
+            barrier.wait(timeout=10.0)
+            resp = client.post(
+                f"/api/v1/accounts/{cur['id']}/withdraw",
+                json={"amount": "60.00", "description": "Concurrent current"},
+                headers=auth_headers(alice["token"]),
+            )
+            code = (
+                None
+                if resp.status_code == 201
+                else resp.json().get("error", {}).get("code")
+            )
+            return resp.status_code, code
+
+    with ThreadPoolExecutor(max_workers=worker_count) as pool:
+        results = list(pool.map(lambda _: _attempt_withdraw(), range(worker_count)))
+
+    wins = [r for r in results if r[0] == 201]
+    losses = [r for r in results if r[0] != 201]
+    assert len(wins) == 1, f"Expected 1 concurrent withdrawal win, got {results}"
+    assert all(st == 409 and code == "INSUFFICIENT_FUNDS" for st, code in losses)
+    assert_money_str(
+        http_client.get(
+            f"/api/v1/accounts/{cur['id']}", headers=alice["headers"]
+        ).json()["balance"],
+        "40.00",
+    )
+
+    # Frozen guard
+    freeze_account_as_admin(
+        http_client, admin_token, cur["id"], "Freeze current withdraw check"
+    )
+    frozen = http_client.post(
+        f"/api/v1/accounts/{cur['id']}/withdraw",
+        json={"amount": "10.00"},
+        headers=alice["headers"],
+    )
+    assert_error_envelope(frozen, 409, "ACCOUNT_FROZEN")
+
+    logs = fetch_audit_logs(
+        http_client,
+        admin_token,
+        action="withdrawal_succeeded",
+        actor_id=alice["user"]["id"],
+        target_id=cur["id"],
+    )
+    assert len(logs["items"]) >= 2

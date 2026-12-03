@@ -6,6 +6,7 @@ import math
 import uuid
 
 import httpx
+
 from conftest import (
     assert_error_envelope,
     assert_money_str,
@@ -397,3 +398,75 @@ def test_us_06_4_ac1_to_ac4_admin_audit_logs_pagination_filtering_and_rbac(
         actor_id=alice["user"]["id"],
     )
     assert len(denied["items"]) >= 1
+
+
+def test_us_06_1_ac5_admin_filter_by_account_type_including_current_and_validation(
+    http_client: httpx.Client,
+    make_customer,
+    admin_token: str,
+) -> None:
+    """US-06.1 AC-5: Admin filters /admin/accounts by account_type=current and invalid types return 422."""
+    alice = make_customer("Alice AdminCurrent")
+    bob = make_customer("Bob AdminCurrent")
+
+    a_chk = open_account(http_client, alice["token"], "checking")
+    a_sav = open_account(http_client, alice["token"], "savings")
+    a_cur = open_account(
+        http_client, alice["token"], "current", nickname="Alice Operating"
+    )
+    b_cur = open_account(http_client, bob["token"], "current", nickname="Bob Operating")
+    deposit_funds(http_client, alice["token"], a_cur["id"], "310.25")
+    deposit_funds(http_client, bob["token"], b_cur["id"], "89.75")
+
+    # Filter globally by account_type=current
+    cur_resp = http_client.get(
+        "/api/v1/admin/accounts",
+        params={"account_type": "current", "page": 1, "page_size": 100},
+        headers=auth_headers(admin_token),
+    )
+    assert cur_resp.status_code == 200, cur_resp.text
+    cur_data = cur_resp.json()
+    assert cur_data["pagination"]["total_count"] >= 2
+    assert all(item["account_type"] == "current" for item in cur_data["items"])
+
+    # Scoped search + account_type=current isolates Alice's current account only
+    alice_cur_resp = http_client.get(
+        "/api/v1/admin/accounts",
+        params={"account_type": "current", "search": alice["email"]},
+        headers=auth_headers(admin_token),
+    )
+    assert alice_cur_resp.status_code == 200
+    alice_items = alice_cur_resp.json()["items"]
+    assert len(alice_items) == 1
+    assert alice_items[0]["id"] == a_cur["id"]
+    assert alice_items[0]["account_type"] == "current"
+    assert alice_items[0]["status"] == "active"
+    assert_money_str(alice_items[0]["balance"], "310.25")
+    assert alice_items[0]["owner"]["id"] == alice["user"]["id"]
+    assert alice_items[0]["owner"]["email"] == alice["email"]
+
+    # Checking & savings for Alice are excluded when account_type=current is active
+    returned_ids = {item["id"] for item in cur_data["items"]}
+    assert a_chk["id"] not in returned_ids
+    assert a_sav["id"] not in returned_ids
+
+    # Scoped search for Bob's current account
+    bob_cur_resp = http_client.get(
+        "/api/v1/admin/accounts",
+        params={"account_type": "current", "search": b_cur["account_number"]},
+        headers=auth_headers(admin_token),
+    )
+    assert bob_cur_resp.status_code == 200
+    bob_items = bob_cur_resp.json()["items"]
+    assert len(bob_items) == 1
+    assert bob_items[0]["id"] == b_cur["id"]
+    assert_money_str(bob_items[0]["balance"], "89.75")
+
+    # Unsupported account_type query parameter -> 422 VALIDATION_ERROR
+    for bad_type in ["credit", "CURRENT", "invalid_type"]:
+        bad_resp = http_client.get(
+            "/api/v1/admin/accounts",
+            params={"account_type": bad_type},
+            headers=auth_headers(admin_token),
+        )
+        assert_error_envelope(bad_resp, 422, "VALIDATION_ERROR")

@@ -61,6 +61,11 @@ As an authenticated customer, I want to transfer funds from one of my active acc
   **When** an unexpected failure occurs after debiting the source or before completing the credit/ledger write,  
   **Then** the entire operation rolls back atomically so neither the source balance nor the destination balance is altered and no partial ledger records remain.
 
+- **AC-9 (Happy Path & Guards — Transfers Involving Current Accounts):**  
+  **Given** customer Alice owns an active `current` account `ACC-103` (balance `300.00`) and an active `savings` account `ACC-102` (balance `100.00`), and customer Bob owns an active `current` account `ACC-203` (balance `50.00`),  
+  **When** Alice transfers `120.00` from `ACC-103` to `ACC-102` and `80.00` from `ACC-103` to `ACC-203` (each with a valid Idempotency Key),  
+  **Then** both transfers execute atomically so `ACC-103` becomes `100.00`, `ACC-102` becomes `220.00`, `ACC-203` becomes `130.00`, linked `transfer_out`/`transfer_in` ledger records and audit log entries are recorded, and all transfer invariants (no negative balance, 2-decimal precision, idempotency, concurrency protection, ownership isolation, and frozen-account guards) apply identically to `current` accounts.
+
 ---
 
 ## US-04.2: Idempotent Transfer Execution

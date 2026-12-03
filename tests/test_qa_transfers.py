@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
 import httpx
+
 from conftest import (
     assert_error_envelope,
     assert_money_str,
@@ -561,3 +562,167 @@ def test_us_04_3_ac3_bidirectional_simultaneous_transfers_without_deadlock(
     assert Decimal(a_final["balance"]) + Decimal(b_final["balance"]) == Decimal(
         "200.00"
     )
+
+
+def test_us_04_1_ac9_transfers_involving_current_accounts_and_guards(
+    http_client: httpx.Client,
+    make_customer,
+    admin_token: str,
+) -> None:
+    """US-04.1 AC-9: Transfers to/from current accounts (own & cross-customer), linked ledger, idempotency, and guards."""
+    alice = make_customer("Alice CurrentTransfer")
+    bob = make_customer("Bob CurrentTransfer")
+    a_cur = open_account(http_client, alice["token"], "current")
+    a_sav = open_account(http_client, alice["token"], "savings")
+    b_cur = open_account(http_client, bob["token"], "current")
+
+    deposit_funds(http_client, alice["token"], a_cur["id"], "300.00")
+    deposit_funds(http_client, alice["token"], a_sav["id"], "100.00")
+    deposit_funds(http_client, bob["token"], b_cur["id"], "50.00")
+
+    # Same-customer transfer: current -> savings (by ID)
+    k1 = unique_key("cur-own")
+    t1 = execute_transfer(
+        http_client,
+        alice["token"],
+        source_account_id=a_cur["id"],
+        destination_account_id=a_sav["id"],
+        amount="120.00",
+        description="Current to savings",
+        idempotency_key=k1,
+    )
+    assert t1["idempotent_replay"] is False
+    assert_money_str(t1["transfer"]["source_balance_after"], "180.00")
+
+    # Idempotent replay on current transfer does not double-debit
+    t1_replay = execute_transfer(
+        http_client,
+        alice["token"],
+        source_account_id=a_cur["id"],
+        destination_account_id=a_sav["id"],
+        amount="120.00",
+        description="Current to savings",
+        idempotency_key=k1,
+    )
+    assert t1_replay["idempotent_replay"] is True
+    assert t1_replay["transfer"]["id"] == t1["transfer"]["id"]
+
+    # Cross-customer transfer: Alice current -> Bob current (by account number)
+    k2 = unique_key("cur-p2p")
+    t2 = execute_transfer(
+        http_client,
+        alice["token"],
+        source_account_id=a_cur["id"],
+        destination_account_number=b_cur["account_number"],
+        amount="80.00",
+        description="Pay Bob current",
+        idempotency_key=k2,
+    )
+    assert t2["transfer"]["destination_account_id"] == b_cur["id"]
+
+    assert_money_str(
+        http_client.get(
+            f"/api/v1/accounts/{a_cur['id']}", headers=alice["headers"]
+        ).json()["balance"],
+        "100.00",
+    )
+    assert_money_str(
+        http_client.get(
+            f"/api/v1/accounts/{a_sav['id']}", headers=alice["headers"]
+        ).json()["balance"],
+        "220.00",
+    )
+    assert_money_str(
+        http_client.get(
+            f"/api/v1/accounts/{b_cur['id']}", headers=bob["headers"]
+        ).json()["balance"],
+        "130.00",
+    )
+
+    # Verify linked ledger records on Alice's current and Bob's current
+    a_cur_txs = http_client.get(
+        f"/api/v1/accounts/{a_cur['id']}/transactions", headers=alice["headers"]
+    ).json()["items"]
+    b_cur_txs = http_client.get(
+        f"/api/v1/accounts/{b_cur['id']}/transactions", headers=bob["headers"]
+    ).json()["items"]
+    out_tx = next(t for t in a_cur_txs if t["transfer_id"] == t2["transfer"]["id"])
+    in_tx = next(t for t in b_cur_txs if t["transfer_id"] == t2["transfer"]["id"])
+    assert out_tx["transaction_type"] == "transfer_out"
+    assert_money_str(out_tx["balance_after"], "100.00")
+    assert in_tx["transaction_type"] == "transfer_in"
+    assert_money_str(in_tx["balance_after"], "130.00")
+
+    # Overdraw guard on current account
+    overdraw = http_client.post(
+        "/api/v1/transfers",
+        json={
+            "source_account_id": a_cur["id"],
+            "destination_account_id": b_cur["id"],
+            "amount": "100.01",
+        },
+        headers={**alice["headers"], "Idempotency-Key": unique_key("cur-over")},
+    )
+    assert_error_envelope(overdraw, 409, "INSUFFICIENT_FUNDS")
+
+    # Ownership guard on current account
+    foreign = http_client.post(
+        "/api/v1/transfers",
+        json={
+            "source_account_id": a_cur["id"],
+            "destination_account_id": b_cur["id"],
+            "amount": "10.00",
+        },
+        headers={**bob["headers"], "Idempotency-Key": unique_key("cur-own-err")},
+    )
+    assert_error_envelope(foreign, 403, "ACCOUNT_OWNERSHIP_REQUIRED")
+
+    # Frozen current account blocks both outgoing and incoming transfers
+    freeze_account_as_admin(
+        http_client, admin_token, b_cur["id"], "Freeze Bob current check"
+    )
+    frozen_in = http_client.post(
+        "/api/v1/transfers",
+        json={
+            "source_account_id": a_cur["id"],
+            "destination_account_id": b_cur["id"],
+            "amount": "10.00",
+        },
+        headers={**alice["headers"], "Idempotency-Key": unique_key("cur-fin")},
+    )
+    assert_error_envelope(frozen_in, 409, "ACCOUNT_FROZEN")
+
+    frozen_out = http_client.post(
+        "/api/v1/transfers",
+        json={
+            "source_account_id": b_cur["id"],
+            "destination_account_id": a_cur["id"],
+            "amount": "10.00",
+        },
+        headers={**bob["headers"], "Idempotency-Key": unique_key("cur-fout")},
+    )
+    assert_error_envelope(frozen_out, 409, "ACCOUNT_FROZEN")
+
+    # Balances unchanged after rejected transfers
+    assert_money_str(
+        http_client.get(
+            f"/api/v1/accounts/{a_cur['id']}", headers=alice["headers"]
+        ).json()["balance"],
+        "100.00",
+    )
+    assert_money_str(
+        http_client.get(
+            f"/api/v1/accounts/{b_cur['id']}", headers=bob["headers"]
+        ).json()["balance"],
+        "130.00",
+    )
+
+    logs = fetch_audit_logs(
+        http_client,
+        admin_token,
+        action="transfer_succeeded",
+        actor_id=alice["user"]["id"],
+    )
+    target_ids = {item["target_id"] for item in logs["items"]}
+    assert t1["transfer"]["id"] in target_ids
+    assert t2["transfer"]["id"] in target_ids

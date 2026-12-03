@@ -154,7 +154,7 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
 
 ## 4. Customer Bank Accounts Endpoints (`02-accounts`)
 
-> **Role Rule:** Account creation, listing, details, deposits, withdrawals, transfers, and customer transaction history require an authenticated user. Customer self-service endpoints enforce strict ownership (`account.user_id == current_user.id`) unless otherwise specified. (If an `admin` calls customer-only account opening or customer endpoints, they are subject to the same ownership rules or denied if `customer` role is enforced; for clarity, `US-02.1`–`US-05.2` allow `customer` on owned accounts and reject `admin` with `403 FORBIDDEN` when opening/transacting on customer accounts so roles remain cleanly separated, OR allow any authenticated user to own accounts—Wait: per `01-auth-and-users.md` & `02-accounts.md`: "As an authenticated customer, I want to open a new checking or savings bank account". Restricting `/api/v1/accounts*` and `/api/v1/transfers` to `role == 'customer'` ensures clean RBAC isolation between `customer` and `admin`!)
+> **Role Rule:** Account creation, listing, details, deposits, withdrawals, transfers, and customer transaction history require an authenticated user. Customer self-service endpoints enforce strict ownership (`account.user_id == current_user.id`) unless otherwise specified. (If an `admin` calls customer-only account opening or customer endpoints, they are subject to the same ownership rules or denied if `customer` role is enforced; for clarity, `US-02.1`–`US-05.2` allow `customer` on owned accounts and reject `admin` with `403 FORBIDDEN` when opening/transacting on customer accounts so roles remain cleanly separated, OR allow any authenticated user to own accounts—Wait: per `01-auth-and-users.md` & `02-accounts.md`: "As an authenticated customer, I want to open a new `checking`, `savings`, or `current` bank account". Restricting `/api/v1/accounts*` and `/api/v1/transfers` to `role == 'customer'` ensures clean RBAC isolation between `customer` and `admin`!)
 
 ### 4.1 `POST /api/v1/accounts` (`US-02.1`)
 - **Auth:** Authenticated `customer`
@@ -165,7 +165,7 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
   "nickname": "Emergency Fund"
 }
 ```
-  - `account_type`: `"checking"` or `"savings"` (required).
+  - `account_type`: `"checking" | "savings" | "current"` (required). Any other value (e.g., `"credit"`, `"loan"`, `""`) is rejected with `422 VALIDATION_ERROR`.
   - `nickname`: optional string; trimmed, if empty after trim treated as `null`; max 64 chars.
   - Extra fields (such as `balance`) rejected with `422`.
 - **Response `201 Created`:**
@@ -190,6 +190,7 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
 ### 4.2 `GET /api/v1/accounts` (`US-02.2`)
 - **Auth:** Authenticated `customer`
 - **Response `200 OK`:**
+  - Each item's `account_type` is one of `"checking" | "savings" | "current"`.
 ```json
 {
   "items": [
@@ -215,7 +216,7 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
 ### 4.3 `GET /api/v1/accounts/{account_id}` (`US-02.3`)
 - **Auth:** Authenticated `customer` (must own `account_id`)
 - **Path Parameter:** `account_id` (UUID string)
-- **Response `200 OK`:** Single account object (same schema as item in `4.2`).
+- **Response `200 OK`:** Single account object (same schema as item in `4.2`, with `account_type` in `"checking" | "savings" | "current"`).
 - **Errors:**
   - `401 UNAUTHENTICATED`
   - `403 ACCOUNT_OWNERSHIP_REQUIRED` (if account exists and belongs to another user; records `access_denied` audit log)
@@ -392,7 +393,7 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
   - `page`: integer `>= 1`, default `1`
   - `page_size`: integer `1..100`, default `20`
   - `status` (optional): `active` or `frozen`
-  - `account_type` (optional): `checking` or `savings`
+  - `account_type` (optional): `"checking" | "savings" | "current"` (any unsupported value returns `422 VALIDATION_ERROR`)
   - `search` (optional): trimmed substring (max 100 chars) matching `account_number`, owner `full_name`, or owner `email` (case-insensitive)
 - **Response `200 OK`:**
 ```json

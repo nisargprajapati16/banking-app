@@ -7,7 +7,11 @@ import { Layout } from "../components/Layout";
 import { OpenAccountModal } from "../components/OpenAccountModal";
 import { StatusBadge } from "../components/StatusBadge";
 import type { Account } from "../types/api";
-import { formatDateTime, formatUsd } from "../utils/format";
+import {
+  formatAccountTypeLabel,
+  formatDateTime,
+  formatUsd,
+} from "../utils/format";
 
 export function DashboardPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -50,8 +54,8 @@ export function DashboardPage() {
               Your Bank Accounts
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Manage checking and savings accounts, balances, and recent
-              activity.
+              Manage checking, savings, and current accounts, balances, and
+              recent activity.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -88,7 +92,8 @@ export function DashboardPage() {
               No bank accounts yet
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Open a checking or savings account to make deposits and transfers.
+              Open a checking, savings, or current account to make deposits and
+              transfers.
             </p>
             <button
               type="button"
@@ -109,11 +114,11 @@ export function DashboardPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        {acc.account_type}
+                        {formatAccountTypeLabel(acc.account_type)}
                       </span>
                       <h2 className="mt-0.5 text-base font-semibold text-slate-900">
                         {acc.nickname ||
-                          `${acc.account_type === "checking" ? "Checking" : "Savings"} Account`}
+                          `${formatAccountTypeLabel(acc.account_type)} Account`}
                       </h2>
                     </div>
                     <StatusBadge status={acc.status} />

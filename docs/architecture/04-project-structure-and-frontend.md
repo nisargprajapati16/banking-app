@@ -93,7 +93,7 @@ banking_app_agents/
         │   ├── StatusBadge.tsx        # active (green) / frozen (amber/red) badge
         │   ├── ErrorBanner.tsx        # Displays API error.message + field details
         │   ├── Pagination.tsx         # Page controls + total_count / total_pages
-        │   ├── OpenAccountModal.tsx   # Create checking/savings account form
+        │   ├── OpenAccountModal.tsx   # Create checking/savings/current account form
         │   ├── DepositWithdrawForm.tsx
         │   ├── TransactionTable.tsx
         │   └── FreezeActionModal.tsx  # Admin freeze/unfreeze reason modal
@@ -133,7 +133,7 @@ banking_app_agents/
 | :--- | :--- | :--- | :--- |
 | `/login` | Public (redirects logged-in user to `/dashboard` or `/admin`) | `LoginPage` | Email/password login (`US-01.2`) |
 | `/register` | Public | `RegisterPage` | Customer registration with password complexity hints (`US-01.1`) |
-| `/dashboard` | `customer` | `DashboardPage` | Account summary cards, open checking/savings modal (`US-02.1`, `US-02.2`) |
+| `/dashboard` | `customer` | `DashboardPage` | Account summary cards, open checking/savings/current modal (`US-02.1`, `US-02.2`) |
 | `/accounts/:accountId` | `customer` | `AccountDetailPage` | Balance & status banner, Deposit/Withdraw tabs (disabled with clear message if `frozen`), paginated & filterable transaction history (`US-02.3`, `US-03.*`, `US-05.*`) |
 | `/transfers` | `customer` | `TransferPage` | Select owned source account, destination (`own account` selector OR `account number` input), amount, description, stable `Idempotency-Key` per submission attempt (`US-04.1`, `US-04.2`) |
 | `/admin` | `admin` | `AdminAccountsPage` | System-wide account table, status/type/search filters, Freeze/Unfreeze modals requiring reason (`US-06.1` – `US-06.3`) |
@@ -149,6 +149,19 @@ banking_app_agents/
    - Store `access_token` in `localStorage` (or `sessionStorage`), hydrate `AuthContext` via `GET /api/v1/auth/me` on mount, call `POST /api/v1/auth/logout` on logout click before clearing local token state, and automatically clear + redirect to `/login` on `401` responses.
 4. **Clean Default Tailwind Design:**
    - Neutral slate/gray background (`bg-slate-50`), crisp white cards (`bg-white border border-slate-200 rounded-lg shadow-sm`), clear tabular numeric alignment (`tabular-nums`) for balances and ledger columns, and accessible status badges (`active` emerald, `frozen` rose/amber).
+5. **Account Type Contracts, Selectors & Label Formatting (`checking`, `savings`, `current`):**
+   - `frontend/src/types/api.ts`: Define `export type AccountType = "checking" | "savings" | "current";`.
+   - `frontend/src/utils/format.ts`: Export a single shared helper `formatAccountTypeLabel(accountType: AccountType): string` using an explicit lookup map (`{ checking: "Checking", savings: "Savings", current: "Current" }`). Never use binary `accountType === "checking" ? "Checking" : "Savings"` ternaries in UI components (`DashboardPage`, `AccountDetailPage`, `TransferPage`, `AdminAccountsPage`), as binary ternaries mislabel `"current"` accounts as `"Savings"`.
+   - `frontend/src/components/OpenAccountModal.tsx`: Account Type `<select>` must offer all three supported options:
+     - `checking` → `"Checking Account"`
+     - `savings` → `"Savings Account"`
+     - `current` → `"Current Account"`
+   - `frontend/src/pages/AdminAccountsPage.tsx`: Account Type filter `<select>` must offer:
+     - `""` → `"All Types"`
+     - `checking` → `"Checking"`
+     - `savings` → `"Savings"`
+     - `current` → `"Current"`
+   - `frontend/src/pages/DashboardPage.tsx` & `frontend/src/pages/AccountDetailPage.tsx`: Display `account.nickname || "${formatAccountTypeLabel(account.account_type)} Account"` (using template string interpolation) as the card/header title so `"current"` accounts without a nickname render as `"Current Account"`.
 
 ---
 

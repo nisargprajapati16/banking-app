@@ -1,124 +1,92 @@
 # Code & Security Review Report
 
 **Project:** Banking Application MVP (`banking_app_agents`)  
+**Scope:** `TASK-001` — Add `current` Account Type Support (`feat/TASK-001-current-account` vs `main`)  
 **Reviewer:** Independent Code & Security Reviewer Agent  
-**Review Verdict:** **`APPROVED`** (0 `BLOCKING` findings; 5 `WARNING`s, 4 `NIT`s)
+**Review Verdict:** **`APPROVED`** (0 `BLOCKING` findings; 0 `TASK-001` `WARNING`s / 5 baseline `WARNING`s on `main`; 0 `TASK-001` `NIT`s / 4 baseline `NIT`s on `main`)
 
 ---
 
-## 1. Executive Summary & Scope Audited
+## 1. Executive Summary & Scope Audited (`TASK-001`)
 
-An independent static code and security audit was performed against:
-- Product Requirements: `docs/requirements/*.md` (`US-01.1` through `US-06.4`)
-- Architecture & API Contracts: `docs/architecture/*.md` (`01-database-schema.md`, `02-api-contracts.md`, `03-security-and-concurrency.md`, `04-project-structure-and-frontend.md`)
-- Implementation & Infrastructure:
-  - `backend/app/` (`main.py`, `cli.py`, `core/*`, `db/*`, `repositories/*`, `schemas/*`, `services/*`, `api/*`)
-  - `backend/tests/` (`conftest.py`, `test_money.py`, `test_auth.py`, `test_accounts_and_ledger.py`, `test_transfers_and_concurrency.py`, `test_admin_and_audit.py`)
-  - `frontend/src/` (`App.tsx`, `main.tsx`, `types/api.ts`, `utils/format.ts`, `api/*`, `context/AuthContext.tsx`, `components/*`, `pages/*`)
-  - Container & Proxy Configuration (`backend/Dockerfile`, `backend/entrypoint.sh`, `backend/.env.example`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml`)
+An independent static code, security, and contract re-audit was performed on `feat/TASK-001-current-account` (`git diff main` plus untracked files `backend/tests/test_db_migration.py` and `docs/tasks/TASK-001-current-account.md`) after remediation of `B-1`, `W-6`, and `N-5`:
+- Product Requirements: `docs/requirements/*.md` (`US-02.1`–`US-02.3`, `US-03.1`–`US-03.2`, `US-04.1`, `US-06.1`)
+- Architecture, Migration & API Contracts: `docs/architecture/*.md` (`01-database-schema.md`, `02-api-contracts.md`, `03-security-and-concurrency.md`, `04-project-structure-and-frontend.md`)
+- Changed & Added Files:
+  - Backend: `backend/app/db/schema.sql`, `backend/app/db/connection.py`, `backend/app/schemas/account.py`, `backend/app/schemas/admin.py`, `backend/app/api/v1/admin.py`
+  - Backend Tests: `backend/tests/test_db_migration.py`, `backend/tests/test_accounts_and_ledger.py`, `backend/tests/test_admin_and_audit.py`, `backend/tests/test_transfers_and_concurrency.py`
+  - Frontend: `frontend/src/types/api.ts`, `frontend/src/utils/format.ts`, `frontend/src/components/OpenAccountModal.tsx`, `frontend/src/pages/AdminAccountsPage.tsx`, `frontend/src/pages/DashboardPage.tsx`, `frontend/src/pages/AccountDetailPage.tsx`, `frontend/src/pages/TransferPage.tsx`
+  - Docs: `docs/tasks/TASK-001-current-account.md`, `docs/review/formatting_summary.md`, `docs/requirements/*.md`, `docs/architecture/*.md`
 
-### Audit Summary by Pillar
+### `TASK-001` Audit Summary by Pillar
 
 | Pillar | Status | Notes |
 | :--- | :--- | :--- |
-| **API Contract Alignment (`02-api-contracts.md`)** | **Pass** | All 15 `/api/v1` endpoints, request/response schemas, `ConfigDict(extra="forbid")`, `Idempotency-Key` header rules, pagination metadata, and canonical error envelope (`error.code`, `error.message`, `error.details`) align with specification. |
-| **Monetary Precision & Invariants** | **Pass** | `parse_usd_to_cents` (`Decimal` -> `int` cents, `> 0.00`, `<= 2` decimals, max `$1,000,000,000.00`) and `format_cents_to_usd` enforce exact cent arithmetic. SQLite enforces `CHECK (balance_cents >= 0)` and `CHECK (amount_cents > 0)`. Frontend `formatUsd` displays backend strings directly with zero `Number`/`parseFloat` arithmetic. |
-| **Concurrency, Atomicity & Audit Trail** | **Pass** | `DatabaseManager` uses `WAL`, `busy_timeout = 5000`, `foreign_keys = ON`, `isolation_level = None`, and `BEGIN IMMEDIATE` across all writes. Transfers load accounts in ascending ID order, guard `status = 'active' AND balance_cents >= ?`, enforce `(user_id, idempotency_key)` + SHA-256 `request_hash` atomically, and record failure audits via `audit_service.record_standalone` after rollback. `ledger_transactions` and `audit_logs` have `BEFORE UPDATE`/`BEFORE DELETE` immutability triggers. |
-| **Security, Auth & RBAC** | **Pass (with Warnings)** | `JWT_SECRET_KEY` is required from environment in `Settings` (no hardcoded secret in Python). All SQL queries are parameterized `?` statements (including escaped `LIKE` search). `bcrypt` runs outside SQLite write locks. `sessions` table enforces immediate logout revocation. Strict `require_customer` / `require_admin` RBAC and resource ownership checks are in place. Container/Nginx hardening items are noted as `WARNING`s below. |
-| **Code Quality & Frontend UX** | **Pass (with Warnings/Nits)** | Clean layered architecture, explicit error banners, disabled frozen-account controls, and proper `Idempotency-Key` reuse/invalidation lifecycle in `TransferPage.tsx`. |
-
-*(Note: Local `pytest` and `tsc` binaries were not installed in the host shell during this static review; test execution results of `69 passed` and healthy Docker Compose build were recorded in `docs/review/formatting_summary.md`.)*
+| **1. Secret-Scanner & Credential Hygiene** | **Pass** | Verified zero secret literals, `${SECRET:-literal}` fallbacks, hardcoded test passwords, private keys, or provider tokens across all modified/added files. `backend/tests/test_db_migration.py` now generates ephemeral per-test passwords via `secrets.token_urlsafe(12)` (`B-1` resolved). |
+| **2. SQLite Migration Safety (`connection.py` & `schema.sql`)** | **Pass** | `_migrate_accounts_add_current_type` executes `PRAGMA foreign_keys = OFF` outside the transaction, acquires `BEGIN IMMEDIATE`, re-checks `sqlite_master` inside the write lock (`N-5` resolved), creates `accounts_new` matching `schema.sql` 100% across all 10 columns/constraints, copies rows via explicit column list, drops `accounts` and renames `accounts_new` → `accounts` (avoiding child FK rewrite to `accounts_old`), recreates all 3 indexes, checks `PRAGMA foreign_key_check`, rolls back on error, and restores `PRAGMA foreign_keys = ON` in `finally`. |
+| **3. API & Frontend Contract Alignment** | **Pass** | `AccountType` (`"checking" \| "savings" \| "current"`) is consistent across `backend/app/schemas/account.py`, `backend/app/schemas/admin.py`, `backend/app/api/v1/admin.py`, `frontend/src/types/api.ts`, `frontend/src/utils/format.ts` (`formatAccountTypeLabel`), `OpenAccountModal.tsx`, `AdminAccountsPage.tsx`, `DashboardPage.tsx`, `AccountDetailPage.tsx`, and `TransferPage.tsx`. No binary `checking`/`savings` UI ternaries remain. |
+| **4. Automated Tests & Verification** | **Pass** | Independently executed `cd backend && .venv/bin/pytest -v` → **74 passed, 1 warning in 1.07s** (including idempotent legacy migration, FK-violation rollback + pragma restoration in `test_db_migration.py` resolving `W-6`, and `current`-account lifecycle/transfer/admin tests). Host lacks `frontend/node_modules`; `docs/review/formatting_summary.md` records Docker build (`tsc --noEmit && vite build`) passing cleanly. |
 
 ---
 
-## 2. Findings
+## 2. `TASK-001` Findings & Resolutions
 
 ### `BLOCKING` Findings
 *None.*
 
----
-
-### `WARNING` Findings
-
-#### W-1: `BEGIN IMMEDIATE` Executed Outside `try ... finally` Connection Cleanup
-- **Location:** `backend/app/db/connection.py` — `DatabaseManager.write_transaction` (lines 60–75)
-- **Observation:**
-  ```python
-  conn = self.connect(enable_wal=False)
-  conn.execute("BEGIN IMMEDIATE")
-  try:
-      yield conn
-      conn.execute("COMMIT")
-  ...
-  finally:
-      conn.close()
-  ```
-  `conn.execute("BEGIN IMMEDIATE")` at line 64 runs before entering the `try:` block at line 65. If `BEGIN IMMEDIATE` raises `sqlite3.OperationalError` (for example, if `busy_timeout` is exhausted under extreme write contention), `conn.close()` in `finally:` will not execute, leaking an open connection.
-- **Recommendation:** Move `conn.execute("BEGIN IMMEDIATE")` inside the `try:` block (handling rollback only if a transaction was started, or closing `conn` in an outer `try ... finally`).
-
-#### W-2: Missing HTTP Security Headers & Root Container User in Frontend Nginx Setup
-- **Location:** `frontend/nginx.conf` (lines 1–23) and `frontend/Dockerfile` (lines 11–18)
-- **Observation:**
-  1. `frontend/nginx.conf` does not disable `server_tokens off;` or set defensive HTTP security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy`).
-  2. Unlike `backend/Dockerfile` (which creates and switches to `USER appuser`), `frontend/Dockerfile` uses `nginx:alpine` listening on port `80` with the master process running as `root`.
-- **Recommendation:** Add standard security response headers and `server_tokens off;` to `frontend/nginx.conf`, and consider running an unprivileged Nginx image/user (e.g., `nginxinc/nginx-unprivileged:alpine` on port `8080` with `3000:8080` in `docker-compose.yml`).
-
-#### W-3: CLI Commands Ignore `.env` File When Run Locally Outside Docker
-- **Location:** `backend/app/cli.py` — `cmd_init_db` (lines 11–16) and `cmd_seed_admin` (lines 19–52)
-- **Observation:** `cli.py` reads `DATABASE_PATH`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_NAME`, and `BCRYPT_ROUNDS` via `os.getenv(...)` instead of `pydantic-settings` (`Settings`). When following the local dev instructions in `docs/architecture/04-project-structure-and-frontend.md` (`cp .env.example .env && python -m app.cli seed-admin`), `.env` variables are not loaded into `os.environ` by the CLI (though `uvicorn` startup `lifespan` does load `.env` via `get_settings()`).
-- **Recommendation:** Load `.env` (or use `Settings` / `python-dotenv` fallback in `cli.py` without requiring `JWT_SECRET_KEY` for `init-db`/`seed-admin`) so local CLI execution behaves identically to Docker Compose.
-
-#### W-4: Login Timing Side-Channel on Unknown Email
-- **Location:** `backend/app/services/auth_service.py` — `login` (line 110)
-- **Observation:**
-  ```python
-  if user_row is None or not verify_password(req.password, user_row["password_hash"]):
-  ```
-  When `user_row is None`, short-circuit evaluation skips `bcrypt.checkpw`, returning `401 INVALID_CREDENTIALS` almost instantaneously compared to ~250ms (`BCRYPT_ROUNDS=12`) when an email exists. While the HTTP status and JSON body are identical, response timing differs.
-- **Recommendation:** Perform a dummy `verify_password` check against a precomputed dummy bcrypt hash when `user_row is None` to equalize response latency.
-
-#### W-5: Edge-Case Automated Test Coverage Gaps
-- **Location:** `backend/tests/` and `frontend/`
-- **Observation:**
-  - `backend/tests/` thoroughly covers monetary parsing, auth, concurrency double-spend, idempotency races, bidirectional deadlock safety, and immutability triggers, but lacks explicit assertions for:
-    - `404 ACCOUNT_NOT_FOUND` on `POST /accounts/{id}/deposit`, `POST /accounts/{id}/withdraw`, and `POST /transfers` (source and destination not found), plus verifying their `*_failed` audit entries.
-    - Explicit verification of `access_denied`, `login_succeeded`, and `logout` rows in `audit_logs`, and `401 TOKEN_REVOKED` when calling `POST /auth/logout` twice with the same token.
-  - `frontend/` has no automated unit/component test suite (relies on `tsc --noEmit`, `vite build`, and downstream QA E2E testing).
-- **Recommendation:** Add the missing backend edge-case assertions in `backend/tests/` and consider lightweight Vitest tests for `utils/format.ts` and `TransferPage` idempotency state transitions.
+#### Resolved Since Previous Review
+- **`B-1` (Resolved):** `backend/tests/test_db_migration.py` — `_create_legacy_db(db_path, *, password=...)` now accepts an injected password, and both migration tests generate ephemeral per-test passwords dynamically (`ephemeral_pw = f"Test1-{secrets.token_urlsafe(12)}"`, lines 134 & 240).
+- **`W-6` (Resolved):** `backend/tests/test_db_migration.py` — Added `test_init_db_rolls_back_and_restores_foreign_keys_on_fk_violation` (lines 236–307) verifying `PRAGMA foreign_key_check` failure triggers `ROLLBACK`, leaves the pre-migration schema and rows intact without leaving `accounts_new`, clears `in_transaction`, and restores `PRAGMA foreign_keys = ON` in `finally`.
+- **`N-5` (Resolved):** `backend/app/db/connection.py` — `_migrate_accounts_add_current_type` (lines 72–82) now re-checks `sqlite_master` (`locked_row`) after acquiring `BEGIN IMMEDIATE;` and rolls back cleanly if another process already completed the migration.
 
 ---
 
-### `NIT` Findings
+## 3. `TASK-001` Detailed Verification Checklist
 
-1. **Duplicate Unauthorized Request on Invalid/Foreign Account Page (`frontend/src/pages/AccountDetailPage.tsx`, lines 98–104):**  
-   `fetchAccount` and `fetchTransactions` execute in parallel on mount. Navigating to a non-existent or another customer's `/accounts/:accountId` triggers both `GET /api/v1/accounts/{id}` and `GET /api/v1/accounts/{id}/transactions`, emitting two `403`/`404` responses (and two `access_denied` audit log entries). Gating `fetchTransactions` on `account !== null` avoids the redundant call.
-2. **Locale-Dependent Date Truncation (`frontend/src/pages/DashboardPage.tsx`, line 138):**  
-   `Opened {formatDateTime(acc.created_at).split(",")[0]}` truncates `"Nov 28, 2026, ..."` to `"Nov 28"` (dropping the year) and assumes a comma separator. A dedicated `formatDate()` helper in `frontend/src/utils/format.ts` would be cleaner.
-3. **Non-Crypto Fallback in Idempotency Key Helper (`frontend/src/utils/format.ts`, lines 59–63):**  
-   If `crypto.randomUUID` is unavailable (e.g., older non-HTTPS browsers), `generateIdempotencyKey()` falls back to `Math.random()`. Using `crypto.getRandomValues` when available is preferable even for non-secret deduplication tokens.
-4. **Defensive Unreachable Fallback Branches Without `pending_audit` (`backend/app/services/ledger_service.py` lines 96–99, 256–257; `backend/app/services/transfer_service.py` lines 244–256):**  
-   The defense-in-depth checks after `credit_active_account` / `debit_active_account` return `False` raise `AccountFrozenError` / `InsufficientFundsError` without populating `pending_audit`. While unreachable inside `BEGIN IMMEDIATE` after the preceding status/balance checks, keeping audit behavior uniform or adding a brief comment clarifies the invariant.
+### 3.1 SQLite Schema & Migration Parity (`backend/app/db/schema.sql` vs `connection.py`)
+- **Columns Verified (10/10 exact match):** `id`, `user_id`, `account_number`, `account_type`, `nickname`, `status`, `balance_cents`, `currency`, `created_at`, `updated_at`.
+- **Constraints Verified:**
+  - `account_type TEXT NOT NULL CHECK (account_type IN ('checking', 'savings', 'current'))`
+  - `nickname TEXT NULL CHECK (nickname IS NULL OR (length(trim(nickname)) >= 1 AND length(nickname) <= 64))`
+  - `status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'frozen'))`
+  - `balance_cents INTEGER NOT NULL DEFAULT 0 CHECK (balance_cents >= 0)`
+  - `currency TEXT NOT NULL DEFAULT 'USD' CHECK (currency = 'USD')`
+- **Indexes Recreated (3/3 exact match):**
+  - `idx_accounts_user_id ON accounts (user_id, created_at DESC)`
+  - `idx_accounts_number ON accounts (account_number)` (`UNIQUE`)
+  - `idx_accounts_status_type ON accounts (status, account_type)`
+- **FK & Transaction Safety:**
+  - `PRAGMA foreign_keys = OFF;` runs outside `BEGIN IMMEDIATE;`.
+  - Re-checks `sqlite_master` inside `BEGIN IMMEDIATE;` before rebuilding.
+  - Uses `CREATE TABLE accounts_new` → `INSERT INTO accounts_new (...) SELECT ... FROM accounts` → `DROP TABLE accounts;` → `ALTER TABLE accounts_new RENAME TO accounts;` (avoids SQLite 3.26+ child FK rewrite to `accounts_old`).
+  - Runs `PRAGMA foreign_key_check;` before `COMMIT;`, rolls back on exception, and restores `PRAGMA foreign_keys = ON;` in `finally:`.
+
+### 3.2 API & Frontend Contract Alignment
+- `backend/app/schemas/account.py`: `AccountType = Literal["checking", "savings", "current"]` applied to `CreateAccountRequest` and `AccountResponse`.
+- `backend/app/schemas/admin.py`: `AdminAccountResponse.account_type: AccountType`.
+- `backend/app/api/v1/admin.py`: `list_all_accounts` accepts `account_type: AccountType | None = Query(default=None)`.
+- `frontend/src/types/api.ts`: `export type AccountType = "checking" | "savings" | "current";`.
+- `frontend/src/utils/format.ts`: `formatAccountTypeLabel` maps `checking` → `"Checking"`, `savings` → `"Savings"`, `current` → `"Current"`.
+- `frontend/src/components/OpenAccountModal.tsx`: `<select>` exposes `checking`, `savings`, and `current`.
+- `frontend/src/pages/AdminAccountsPage.tsx`: Filter `<select>` exposes `""`, `checking`, `savings`, `current`, and table cells render `formatAccountTypeLabel(acc.account_type)`.
+- `frontend/src/pages/DashboardPage.tsx`, `frontend/src/pages/AccountDetailPage.tsx`, `frontend/src/pages/TransferPage.tsx`: All account-type badges, fallback titles, and `<option>` labels use `formatAccountTypeLabel`.
 
 ---
 
-## 3. Contract & Invariant Verification Checklist
+## 4. Baseline MVP Findings Carried Forward (from `main`)
 
-- **Endpoints Verified (`backend/app/api/v1/`):**
-  - `GET /api/v1/health` (`health.py`)
-  - `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout` (`auth.py`)
-  - `POST /api/v1/accounts`, `GET /api/v1/accounts`, `GET /api/v1/accounts/{account_id}`, `POST /api/v1/accounts/{account_id}/deposit`, `POST /api/v1/accounts/{account_id}/withdraw`, `GET /api/v1/accounts/{account_id}/transactions` (`accounts.py`)
-  - `POST /api/v1/transfers` (`transfers.py`)
-  - `GET /api/v1/admin/accounts`, `POST /api/v1/admin/accounts/{account_id}/freeze`, `POST /api/v1/admin/accounts/{account_id}/unfreeze`, `GET /api/v1/admin/audit-logs` (`admin.py`)
-- **Frontend Alignment (`frontend/src/`):**
-  - `api/client.ts` injects `Authorization: Bearer <token>`, handles `401` session clearing/redirect, and parses `{ error: { code, message, details } }`.
-  - `pages/TransferPage.tsx` sends `Idempotency-Key`, reuses the key on retry, and clears it on input change or `201` success.
-  - `components/DepositWithdrawForm.tsx` disables inputs and displays clear messaging when `account.status === "frozen"`.
-  - `components/ProtectedRoute.tsx` and `components/Layout.tsx` isolate `customer` and `admin` navigation and routes.
+Non-blocking baseline items from the initial MVP review remain open on `main` (none were introduced or regressed by `TASK-001`):
+- **`W-1`:** `DatabaseManager.write_transaction` (`backend/app/db/connection.py`, lines 148–162) executes `conn.execute("BEGIN IMMEDIATE")` before `try:` (risk of connection leak if `BEGIN IMMEDIATE` raises `OperationalError`).
+- **`W-2`:** `frontend/nginx.conf` lacks `server_tokens off;` / defensive security headers, and `frontend/Dockerfile` runs Nginx as `root`.
+- **`W-3`:** `backend/app/cli.py` reads `os.getenv(...)` directly without loading `.env` for local CLI invocations.
+- **`W-4`:** `backend/app/services/auth_service.py` (`login`, line 110) short-circuits `verify_password` when `user_row is None`.
+- **`W-5`:** Edge-case test coverage gaps for `404 ACCOUNT_NOT_FOUND` on deposit/withdraw/transfer, double-logout `401 TOKEN_REVOKED`, and frontend Vitest tests (plus cleaning up pre-existing hardcoded default test passwords in `backend/tests/conftest.py`).
+- **`NIT` 1–4:** Duplicate parallel request on invalid/foreign `AccountDetailPage.tsx`, locale-dependent `.split(",")[0]` date display in `DashboardPage.tsx`, `Math.random()` fallback in `generateIdempotencyKey()`, and unreachable defensive fallback branches in `ledger_service.py` / `transfer_service.py`.
 
 ---
 
-## 4. Final Verdict
+## 5. Final Verdict
 
 **Verdict: `APPROVED`**
 
-No `BLOCKING` security vulnerabilities, monetary precision bugs, concurrency flaws, or API contract mismatches were found. The codebase is ready to proceed to QA verification. Addressing the `WARNING` items (particularly `W-1` connection cleanup in `write_transaction` and `W-2` Nginx security headers) is recommended as follow-up hardening.
+All `TASK-001` findings (`B-1`, `W-6`, `N-5`) have been verified resolved, zero `BLOCKING` issues remain, secret-scanner hygiene passes across all modified/added files, SQLite migration safety and `schema.sql` parity are verified, API/frontend contracts align, and all 74 backend tests pass. `TASK-001` is approved to proceed to QA verification.
