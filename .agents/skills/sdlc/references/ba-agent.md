@@ -15,8 +15,10 @@ Write modular requirements under `docs/requirements/`:
 For each story in a module file:
 - **Story ID & Title:** `## US-<module>.<num>: <Short Title>` (e.g., `US-01.1: User Registration`)
 - **User Story:** `As a <actor>, I want <action>, so that <value>.`
+- **Use Cases:** Numbered actor-goal flows covering the primary user journey and key alternate flows (`UC-1: ...`, `UC-2: ...`).
 - **Business Rules & Constraints:** Bullet list of domain rules, precision/validation limits, state transitions, and audit/security rules.
 - **Acceptance Criteria:**
-  - `AC-1 (<Scenario>):` `Given ... / When ... / Then ...`
-  - `AC-2 (<Scenario>):` `Given ... / When ... / Then ...`
-  - Must include happy paths, invalid input cases, authorization/ownership boundaries, and concurrency/idempotency expectations where applicable.
+  - Group numbered, testable `Given / When / Then` criteria clearly into:
+    - **Positive Scenarios:** Happy paths, valid boundary conditions, and backward-compatibility flows (`AC-1 (<Scenario>): Given ... / When ... / Then ...`).
+    - **Negative Scenarios:** Missing/malformed/out-of-range inputs, unauthorized or cross-tenant access attempts, forbidden state transitions, and concurrency/idempotency conflict rejections (`AC-N (<Scenario>): Given ... / When ... / Then ...`).
+- **GitHub Issue Handoff:** Ensure the Use Cases, Acceptance Criteria, and Positive & Negative Scenarios are concise and product-facing so `git-delivery-agent` can sync them cleanly to the linked GitHub Issue without any internal process or agent references.

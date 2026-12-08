@@ -9,9 +9,10 @@
 ## Output Structure
 - `tests/` — Repeatable black-box E2E test suite (unique test identifiers/emails per run so tests work against persisted volumes), covering:
   - Service health & frontend routing/reverse proxy
-  - Every `US-XX.Y` user story and Acceptance Criterion (`Given / When / Then`)
-  - Negative/validation cases, auth/RBAC boundaries, concurrency/race tests, and domain invariants
-- `docs/qa/test_report.md` — Formal QA Report containing:
+  - Every `US-XX.Y` user story, Use Case, and Acceptance Criterion (`Given / When / Then`)
+  - Explicit **Positive Scenarios** (happy paths, valid boundaries) and **Negative Scenarios** (validation errors, auth/RBAC boundaries, forbidden states, concurrency/race tests, and domain invariants)
+- `docs/qa/test_report.md` — Formal, self-contained, MR-ready QA Report (formatted cleanly in GitHub-Flavored Markdown so `git-delivery-agent` can embed/attach it directly in the Pull Request / MR) containing:
   - Test environment, target URL/stack, exact execution command, and observed pass/fail counts
+  - Positive & Negative scenario verification summary
   - Defects found & resolution status (never fabricate unobserved test results)
   - Full traceability table (`US-XX.Y` → QA test IDs → PASS/FAIL) and sign-off status.
