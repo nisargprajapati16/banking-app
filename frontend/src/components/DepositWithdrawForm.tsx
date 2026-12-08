@@ -86,19 +86,19 @@ export function DepositWithdrawForm({
   };
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-        <h2 className="text-base font-semibold text-slate-900">
+    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
           Deposit / Withdraw Funds
         </h2>
-        <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5">
+        <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800">
           <button
             type="button"
             onClick={() => handleModeChange("deposit")}
             className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
               mode === "deposit"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-slate-100"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
             }`}
           >
             Deposit
@@ -108,8 +108,8 @@ export function DepositWithdrawForm({
             onClick={() => handleModeChange("withdraw")}
             className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
               mode === "withdraw"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-slate-100"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
             }`}
           >
             Withdraw
@@ -118,7 +118,7 @@ export function DepositWithdrawForm({
       </div>
 
       {isFrozen && (
-        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800/80 dark:bg-amber-950/50 dark:text-amber-200">
           This account is currently{" "}
           <span className="font-semibold">frozen</span>. Deposits and
           withdrawals are disabled until an administrator unfreezes it.
@@ -129,7 +129,7 @@ export function DepositWithdrawForm({
         <ErrorBanner error={error} onDismiss={() => setError(null)} />
 
         {successMsg && (
-          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-800/80 dark:bg-emerald-950/50 dark:text-emerald-200">
             {successMsg}
           </div>
         )}
@@ -138,12 +138,12 @@ export function DepositWithdrawForm({
           <div>
             <label
               htmlFor="dw-amount"
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
             >
               Amount (USD)
             </label>
             <div className="relative mt-1">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500 dark:text-slate-400">
                 $
               </span>
               <input
@@ -154,7 +154,7 @@ export function DepositWithdrawForm({
                 onChange={(e) => setAmount(e.target.value)}
                 disabled={isFrozen || submitting}
                 placeholder="0.00"
-                className="block w-full rounded-md border border-slate-300 py-2 pl-7 pr-3 text-sm tabular-nums text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
+                className="block w-full rounded-md border border-slate-300 bg-white py-2 pl-7 pr-3 text-sm tabular-nums text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-300 dark:focus:ring-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
               />
             </div>
           </div>
@@ -162,10 +162,12 @@ export function DepositWithdrawForm({
           <div>
             <label
               htmlFor="dw-description"
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
             >
               Description{" "}
-              <span className="font-normal text-slate-500">(optional)</span>
+              <span className="font-normal text-slate-500 dark:text-slate-400">
+                (optional)
+              </span>
             </label>
             <input
               id="dw-description"
@@ -177,7 +179,7 @@ export function DepositWithdrawForm({
               placeholder={
                 mode === "deposit" ? "e.g., Paycheck" : "e.g., ATM Cash"
               }
-              className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
+              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-300 dark:focus:ring-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
             />
           </div>
         </div>
@@ -186,7 +188,7 @@ export function DepositWithdrawForm({
           <button
             type="submit"
             disabled={isFrozen || submitting}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
           >
             {submitting
               ? "Processing..."

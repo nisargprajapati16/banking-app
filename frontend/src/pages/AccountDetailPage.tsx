@@ -136,13 +136,13 @@ export function AccountDetailPage() {
         <div className="flex items-center justify-between">
           <Link
             to="/dashboard"
-            className="text-sm font-medium text-slate-600 hover:text-slate-900"
+            className="text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
           >
             ← Back to Accounts
           </Link>
           <Link
             to="/transfers"
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             Transfer Funds
           </Link>
@@ -151,35 +151,35 @@ export function AccountDetailPage() {
         <ErrorBanner error={accountError} />
 
         {loadingAccount && !account ? (
-          <div className="h-36 animate-pulse rounded-lg border border-slate-200 bg-white p-6" />
+          <div className="h-36 animate-pulse rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900" />
         ) : account ? (
           <>
-            <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-3">
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-slate-700">
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       {account.account_type}
                     </span>
                     <StatusBadge status={account.status} />
                   </div>
-                  <h1 className="mt-2 text-2xl font-bold text-slate-900">
+                  <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
                     {account.nickname ||
                       `${account.account_type === "checking" ? "Checking" : "Savings"} Account`}
                   </h1>
-                  <p className="mt-1 font-mono text-sm text-slate-500">
+                  <p className="mt-1 font-mono text-sm text-slate-500 dark:text-slate-400">
                     {account.account_number}
                   </p>
                 </div>
 
                 <div className="text-left sm:text-right">
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Current Balance ({account.currency})
                   </p>
-                  <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">
+                  <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
                     {formatUsd(account.balance)}
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
                     Updated {formatDateTime(account.updated_at)}
                   </p>
                 </div>
@@ -191,9 +191,9 @@ export function AccountDetailPage() {
               onSuccess={handleDepositWithdrawSuccess}
             />
 
-            <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
-              <div className="border-b border-slate-200 p-5">
-                <h2 className="text-base font-semibold text-slate-900">
+            <div className="rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="border-b border-slate-200 p-5 dark:border-slate-800">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   Transaction History
                 </h2>
 
@@ -204,7 +204,7 @@ export function AccountDetailPage() {
                   <div>
                     <label
                       htmlFor="tx-filter-type"
-                      className="block text-xs font-medium text-slate-600"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-400"
                     >
                       Type
                     </label>
@@ -216,7 +216,7 @@ export function AccountDetailPage() {
                           e.target.value as TransactionFilterType | "",
                         )
                       }
-                      className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                      className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-slate-300 dark:focus:ring-slate-300"
                     >
                       <option value="">All Types</option>
                       <option value="deposit">Deposit</option>
@@ -230,7 +230,7 @@ export function AccountDetailPage() {
                   <div>
                     <label
                       htmlFor="tx-filter-start"
-                      className="block text-xs font-medium text-slate-600"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-400"
                     >
                       Start Date
                     </label>
@@ -239,14 +239,14 @@ export function AccountDetailPage() {
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                      className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-slate-300 dark:focus:ring-slate-300"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="tx-filter-end"
-                      className="block text-xs font-medium text-slate-600"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-400"
                     >
                       End Date
                     </label>
@@ -255,21 +255,21 @@ export function AccountDetailPage() {
                       type="date"
                       value={endDate}
                       onChange={(e) => setEndDate(e.target.value)}
-                      className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                      className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-slate-300 dark:focus:ring-slate-300"
                     />
                   </div>
 
                   <div className="flex items-end gap-2">
                     <button
                       type="submit"
-                      className="rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
+                      className="rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
                     >
                       Filter
                     </button>
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       Reset
                     </button>
@@ -287,7 +287,7 @@ export function AccountDetailPage() {
               </div>
 
               {loadingTx ? (
-                <div className="p-8 text-center text-sm text-slate-500">
+                <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                   Loading transactions...
                 </div>
               ) : (
