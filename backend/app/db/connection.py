@@ -36,8 +36,37 @@ class DatabaseManager:
         conn.execute("PRAGMA foreign_keys = ON;")
         return conn
 
+    def _run_migrations(self, conn: sqlite3.Connection) -> None:
+        """Apply idempotent schema migrations for pre-existing SQLite databases."""
+        conn.execute("PRAGMA foreign_keys = ON;")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            user_columns = {
+                row["name"]
+                for row in conn.execute("PRAGMA table_info(users)").fetchall()
+            }
+            if "date_of_birth" not in user_columns:
+                conn.execute(
+                    """
+                    ALTER TABLE users ADD COLUMN date_of_birth TEXT NULL CHECK (
+                        date_of_birth IS NULL
+                        OR (
+                            length(date_of_birth) = 10
+                            AND date_of_birth GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+                        )
+                    );
+                    """
+                )
+            conn.execute("COMMIT")
+        except Exception:
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+
     def init_db(self) -> None:
-        """Initialize database file, WAL mode, tables, indexes, and immutability triggers."""
+        """Initialize database file, WAL mode, tables, indexes, immutability triggers, and migrations."""
         self._ensure_parent_dir()
         schema_sql = _SCHEMA_PATH.read_text(encoding="utf-8")
         conn = self.connect(enable_wal=True)
@@ -45,6 +74,7 @@ class DatabaseManager:
             conn.executescript(schema_sql)
             # Ensure foreign_keys remains ON after executescript
             conn.execute("PRAGMA foreign_keys = ON;")
+            self._run_migrations(conn)
         finally:
             conn.close()
 

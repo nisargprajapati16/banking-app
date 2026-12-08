@@ -68,14 +68,29 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
 {
   "full_name": "Alice Morgan",
   "email": "Alice@Example.com",
+  "date_of_birth": "1995-05-15",
   "password": "SecurePass123"
 }
 ```
-- **Validation Rules:**
-  - `full_name`: trimmed, 1–120 chars.
-  - `email`: valid email format, trimmed & lowercased before uniqueness check and persistence.
-  - `password`: 8–128 chars, must contain at least one ASCII letter (`[A-Za-z]`) and at least one digit (`[0-9]`).
-  - Role is **always** assigned as `"customer"`; any `role` field in payload is rejected (`422`).
+- **Validation Rules (all failures return `422 Unprocessable Entity` with `error.code = "VALIDATION_ERROR"` and unified `error.details` items):**
+  - `full_name`: required string, trimmed, 1–120 chars.
+  - `email`: required string, valid email format, trimmed & lowercased before uniqueness check and persistence.
+  - `date_of_birth`: required string, validated in the following strict order (using current UTC calendar date `today_utc = datetime.now(UTC).date()`):
+    1. **Presence & Type (`US-01.1 AC-5`):** Field is required. Omitted field returns `422 VALIDATION_ERROR` (`field: "date_of_birth"`, `reason: "Field required"`). `null` or blank/whitespace-only string (`""`, `"   "`) returns `422 VALIDATION_ERROR` (`field: "date_of_birth"`, `reason: "Date of birth is required."`). Non-string JSON types (integer, boolean, array, object) return `422 VALIDATION_ERROR` (`field: "date_of_birth"`, `reason: "Date of birth must be a valid calendar date in YYYY-MM-DD format."`).
+    2. **Strict Format & Calendar Validity (`US-01.1 AC-6`):** Must strictly match `^\d{4}-\d{2}-\d{2}$` (no leading/trailing whitespace, no single-digit month/day like `"1995-5-15"`, no slash format like `"05/15/1995"`, and no time-of-day/timezone component like `"1995-05-15T00:00:00Z"`) AND resolve to an actual Gregorian calendar date via `date(year, month, day)` (rejecting impossible dates such as `"2020-02-30"`, `"2023-02-29"`, `"1995-13-01"`). Failure returns `422 VALIDATION_ERROR` (`field: "date_of_birth"`, `reason: "Date of birth must be a valid calendar date in YYYY-MM-DD format."`).
+    3. **Non-Future Check (`US-01.1 AC-7`):** Checked *before* the minimum-age check so future dates receive the specific future-date error. If `dob > today_utc`, reject with `422 VALIDATION_ERROR` (`field: "date_of_birth"`, `reason: "Date of birth cannot be in the future."`).
+    4. **Minimum Banking Age — 18+ Years Old (`US-01.1 AC-8`, `AC-9`):** Compute `eighteenth_birthday`:
+       - If `dob.month == 2 and dob.day == 29` and not `calendar.isleap(dob.year + 18)`: `eighteenth_birthday = date(dob.year + 18, 3, 1)` (March 1 of the 18th year).
+       - Otherwise: `eighteenth_birthday = date(dob.year + 18, dob.month, dob.day)`.
+       - If `today_utc < eighteenth_birthday`, reject with `422 VALIDATION_ERROR` (`field: "date_of_birth"`, `reason: "Registrants must be at least 18 years old."`).
+       - If `today_utc == eighteenth_birthday` (exact 18th birthday today, or March 1 of the 18th year for Feb 29 DOB), registration is eligible and accepted.
+    5. **Lower Bound — Not Unrealistically Ancient (`US-01.1 AC-10`):** Compute `rolling_min_dob`:
+       - If `today_utc.month == 2 and today_utc.day == 29` and not `calendar.isleap(today_utc.year - 120)`: `rolling_min_dob = date(today_utc.year - 120, 3, 1)`.
+       - Otherwise: `rolling_min_dob = date(today_utc.year - 120, today_utc.month, today_utc.day)`.
+       - `min_allowed_dob = max(date(1900, 1, 1), rolling_min_dob)`.
+       - If `dob < min_allowed_dob`, reject with `422 VALIDATION_ERROR` (`field: "date_of_birth"`, `reason: "Date of birth is outside the acceptable range (must be on or after 1900-01-01 and within the last 120 years)."`).
+  - `password`: required string, 8–128 chars, must contain at least one ASCII letter (`[A-Za-z]`) and at least one digit (`[0-9]`).
+  - Role is **always** assigned as `"customer"`; any unknown field (including `role`) is rejected with `422 VALIDATION_ERROR` via `ConfigDict(extra="forbid")`.
 - **Response `201 Created`:**
 ```json
 {
@@ -83,8 +98,24 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "full_name": "Alice Morgan",
     "email": "alice@example.com",
+    "date_of_birth": "1995-05-15",
     "role": "customer",
     "created_at": "2026-11-28T05:45:12.123456Z"
+  }
+}
+```
+- **Example `422 Unprocessable Entity` (Invalid DOB):**
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed.",
+    "details": [
+      {
+        "field": "date_of_birth",
+        "reason": "Registrants must be at least 18 years old."
+      }
+    ]
   }
 }
 ```
@@ -113,11 +144,13 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "full_name": "Alice Morgan",
     "email": "alice@example.com",
+    "date_of_birth": "1995-05-15",
     "role": "customer",
     "created_at": "2026-11-28T05:45:12.123456Z"
   }
 }
 ```
+  - Note: `user` uses the shared `UserResponse` schema; `date_of_birth` is `"YYYY-MM-DD"` when stored, or `null` for legacy/seeded accounts (such as seeded `admin` users) created without a DOB.
 - **Errors:** `401 INVALID_CREDENTIALS`, `422 VALIDATION_ERROR`.
 
 ---
@@ -130,10 +163,14 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
   "id": "550e8400-e29b-41d4-a716-446655440000",
   "full_name": "Alice Morgan",
   "email": "alice@example.com",
+  "date_of_birth": "1995-05-15",
   "role": "customer",
   "created_at": "2026-11-28T05:45:12.123456Z"
 }
 ```
+  - **Backward Compatibility (`US-01.3 AC-2`):** For pre-existing migrated users or seeded `admin` accounts whose `users.date_of_birth` is `NULL`, returns `200 OK` with `"date_of_birth": null`.
+  - **Read-Only in MVP:** No `PATCH`/`PUT /api/v1/auth/me` mutation endpoint exists in MVP; `date_of_birth` is immutable via self-service after registration.
+  - **PII Scoping (`US-01.3 AC-5`):** `date_of_birth` is returned *only* on self-scoped auth responses (`POST /auth/register`, `POST /auth/login`, `GET /auth/me`) and is never included on any account, transfer, transaction, counterparty, or audit-log response.
 - **Errors:** `401 UNAUTHENTICATED` / `TOKEN_REVOKED` / `TOKEN_EXPIRED` / `INVALID_TOKEN`.
 
 ---
@@ -423,6 +460,7 @@ Every `4xx`/`5xx` error (including FastAPI validation errors via a custom `Reque
   }
 }
 ```
+- **PII Minimization Note:** `owner` intentionally exposes only `{id, full_name, email}` (matching `US-06.1`) and does **not** include `date_of_birth` in bulk account listings or search filters.
 - **Errors:** `401 UNAUTHENTICATED`, `403 FORBIDDEN`, `422 VALIDATION_ERROR`.
 
 ---

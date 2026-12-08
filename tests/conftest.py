@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 import re
 import uuid
@@ -12,6 +14,8 @@ import httpx
 import pytest
 
 DEFAULT_BASE_URL = "http://localhost:3000"
+DEFAULT_DOB = "1995-05-15"
+OMIT_FIELD = object()
 ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
 MONEY_2DP_RE = re.compile(r"^\d+\.\d{2}$")
 
@@ -116,17 +120,84 @@ def assert_error_envelope(
     return err
 
 
+def decode_jwt_payload(token: str) -> dict[str, Any]:
+    """Decode JWT payload claims without verifying signature (black-box inspection only)."""
+    parts = token.split(".")
+    assert len(parts) == 3, f"Expected 3-part JWT, got {len(parts)} parts"
+    payload_b64 = parts[1] + "=" * (-len(parts[1]) % 4)
+    decoded = base64.urlsafe_b64decode(payload_b64).decode("utf-8")
+    payload = json.loads(decoded)
+    assert isinstance(payload, dict), f"Expected JWT JSON object, got {type(payload)}"
+    return payload
+
+
+def assert_field_error(
+    err: dict[str, Any],
+    field: str,
+    *,
+    expected_reason: str | None = None,
+    reason_substring: str | None = None,
+) -> dict[str, Any]:
+    """Assert that a validation error envelope includes a detail matching the target field."""
+    matching = [
+        detail
+        for detail in err.get("details", [])
+        if isinstance(detail, dict) and detail.get("field") == field
+    ]
+    assert matching, f"Expected validation detail for field {field!r}, got {err!r}"
+    if expected_reason is not None:
+        assert any(d.get("reason") == expected_reason for d in matching), (
+            f"Expected field {field!r} reason {expected_reason!r}, got {matching!r}"
+        )
+    if reason_substring is not None:
+        assert any(
+            reason_substring.lower() in str(d.get("reason", "")).lower()
+            for d in matching
+        ), (
+            f"Expected field {field!r} reason containing {reason_substring!r}, got {matching!r}"
+        )
+    return matching[0]
+
+
+def post_register(
+    client: httpx.Client,
+    *,
+    full_name: Any = "QA Customer",
+    email: Any = None,
+    password: Any = "SecurePass123",
+    date_of_birth: Any = DEFAULT_DOB,
+    extra_fields: dict[str, Any] | None = None,
+) -> httpx.Response:
+    """Submit a raw POST /api/v1/auth/register request with optional field overrides/omissions."""
+    payload: dict[str, Any] = {}
+    if full_name is not OMIT_FIELD:
+        payload["full_name"] = full_name
+    if email is not OMIT_FIELD:
+        payload["email"] = email if email is not None else unique_email()
+    if date_of_birth is not OMIT_FIELD:
+        payload["date_of_birth"] = date_of_birth
+    if password is not OMIT_FIELD:
+        payload["password"] = password
+    if extra_fields:
+        payload.update(extra_fields)
+    return client.post("/api/v1/auth/register", json=payload)
+
+
 def register_customer(
     client: httpx.Client,
     *,
     full_name: str = "QA Customer",
     email: str | None = None,
     password: str = "SecurePass123",
+    date_of_birth: Any = DEFAULT_DOB,
 ) -> dict[str, Any]:
     target_email = email or unique_email()
-    resp = client.post(
-        "/api/v1/auth/register",
-        json={"full_name": full_name, "email": target_email, "password": password},
+    resp = post_register(
+        client,
+        full_name=full_name,
+        email=target_email,
+        password=password,
+        date_of_birth=date_of_birth,
     )
     assert resp.status_code == 201, (
         f"Registration failed: {resp.status_code} {resp.text}"
@@ -302,16 +373,23 @@ def make_customer(http_client: httpx.Client):
     """Factory creating a freshly registered, logged-in customer with unique email."""
 
     def _factory(
-        full_name: str = "QA Customer", password: str = "SecurePass123"
+        full_name: str = "QA Customer",
+        password: str = "SecurePass123",
+        date_of_birth: str = DEFAULT_DOB,
     ) -> dict[str, Any]:
         email = unique_email()
         user = register_customer(
-            http_client, full_name=full_name, email=email, password=password
+            http_client,
+            full_name=full_name,
+            email=email,
+            password=password,
+            date_of_birth=date_of_birth,
         )
         login_data = login_user(http_client, email, password)
         return {
             "email": email,
             "password": password,
+            "date_of_birth": user["date_of_birth"],
             "user": user,
             "token": login_data["access_token"],
             "headers": auth_headers(login_data["access_token"]),

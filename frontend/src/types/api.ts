@@ -46,6 +46,7 @@ export interface User {
   id: string;
   full_name: string;
   email: string;
+  date_of_birth: string | null;
   role: UserRole;
   created_at: string;
 }
@@ -53,6 +54,7 @@ export interface User {
 export interface RegisterRequest {
   full_name: string;
   email: string;
+  date_of_birth: string;
   password: string;
 }
 

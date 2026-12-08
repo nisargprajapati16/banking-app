@@ -254,9 +254,10 @@ def test_us_05_3_ac1_to_ac4_audit_trail_completeness_security_and_immutability(
     make_customer,
     admin_token: str,
 ) -> None:
-    """US-05.3 AC-1..4: Financial events & blocked attempts audited, secrets excluded, audit logs immutable."""
+    """US-05.3 AC-1..4: Financial events & blocked attempts audited, secrets and raw DOB PII excluded, audit logs immutable."""
     secret_pw = "UltraSecretPass987!"
-    alice = make_customer("Alice Audit", password=secret_pw)
+    alice_dob = "1991-07-23"
+    alice = make_customer("Alice Audit", password=secret_pw, date_of_birth=alice_dob)
     bob = make_customer("Bob Audit")
     a1 = open_account(http_client, alice["token"], "checking")
     a2 = open_account(http_client, alice["token"], "savings")
@@ -315,14 +316,19 @@ def test_us_05_3_ac1_to_ac4_audit_trail_completeness_security_and_immutability(
     )
     assert len(denied_logs["items"]) >= 1
 
-    # AC-3: Secrets excluded from registration/login audit entries
+    # AC-3: Secrets and raw DOB PII excluded from registration/login audit entries
     actor_logs = fetch_audit_logs(
         http_client, admin_token, actor_id=alice["user"]["id"], page_size=50
     )
-    serialized = str(actor_logs).lower()
+    target_logs = fetch_audit_logs(
+        http_client, admin_token, target_id=alice["user"]["id"], page_size=50
+    )
+    serialized = f"{actor_logs} {target_logs}".lower()
     assert secret_pw.lower() not in serialized
     assert alice["token"].lower() not in serialized
     assert "password_hash" not in serialized
+    assert alice_dob not in serialized
+    assert "date_of_birth" not in serialized
 
     # AC-4: Immutability — no PUT/PATCH/DELETE endpoints allow modifying or deleting audit logs
     sample_id = entry["id"]

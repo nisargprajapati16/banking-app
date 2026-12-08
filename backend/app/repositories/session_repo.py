@@ -33,6 +33,7 @@ def get_session_with_user(
             u.id AS user_id,
             u.email AS email,
             u.full_name AS full_name,
+            u.date_of_birth AS date_of_birth,
             u.role AS role,
             u.created_at AS user_created_at
         FROM sessions s

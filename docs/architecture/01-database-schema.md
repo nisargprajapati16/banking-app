@@ -46,6 +46,13 @@ CREATE TABLE IF NOT EXISTS users (
     id              TEXT PRIMARY KEY,                  -- UUIDv4 string
     email           TEXT NOT NULL UNIQUE,              -- Trimmed & lowercased
     full_name       TEXT NOT NULL CHECK (length(trim(full_name)) >= 1 AND length(full_name) <= 120),
+    date_of_birth   TEXT NULL CHECK (                  -- ISO-8601 date-only 'YYYY-MM-DD'; NULL for legacy/seeded accounts
+                        date_of_birth IS NULL
+                        OR (
+                            length(date_of_birth) = 10
+                            AND date_of_birth GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+                        )
+                    ),
     password_hash   TEXT NOT NULL,                     -- bcrypt hash ($2b$...)
     role            TEXT NOT NULL CHECK (role IN ('customer', 'admin')),
     created_at      TEXT NOT NULL                      -- UTC ISO-8601 e.g. 2026-11-28T05:45:12.123456Z
@@ -197,7 +204,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     outcome             TEXT NOT NULL CHECK (outcome IN ('success', 'failure')),
     target_type         TEXT NULL CHECK (target_type IN ('user', 'account', 'transfer', 'session', 'system')),
     target_id           TEXT NULL,                         -- User ID, Account ID, Transfer ID, etc.
-    metadata_json       TEXT NOT NULL DEFAULT '{}',        -- Structured JSON (NO secrets/passwords/tokens)
+    metadata_json       TEXT NOT NULL DEFAULT '{}',        -- Structured JSON (NO secrets/passwords/tokens/raw DOB PII)
     created_at          TEXT NOT NULL
 );
 
@@ -247,17 +254,50 @@ END;
   1. Source row: `account_id = source_account_id`, `transaction_type = 'transfer_out'`, `amount_cents = amount_cents`, `balance_after_cents = new_src_balance`, `transfer_id = transfer.id`, `counterparty_account_id = destination_account_id`.
   2. Destination row: `account_id = destination_account_id`, `transaction_type = 'transfer_in'`, `amount_cents = amount_cents`, `balance_after_cents = new_dst_balance`, `transfer_id = transfer.id`, `counterparty_account_id = source_account_id`.
 
+### 4.5 User `date_of_birth` Column Semantics (`US-01.1`, `US-01.3`)
+- **Column Name & SQLite Type:** `users.date_of_birth TEXT NULL`.
+- **Format:** Calendar date-only ISO-8601 string `YYYY-MM-DD` (exact 10 characters, no time-of-day or timezone offset). Storing a date-only string eliminates timezone-shift bugs where a birth date shifts by ±1 day between UTC and local timezones.
+- **Nullability Rationale:** Kept `NULL`-able at the database schema level to preserve backward compatibility with:
+  1. Pre-existing customer records in persisted SQLite volumes migrated from earlier versions.
+  2. Out-of-band seeded `admin` accounts (`seed-admin` CLI / `BOOTSTRAP_ADMIN_*`), which do not supply a DOB (`US-01.3 AC-2`).
+- **Validation Split (DB vs Application):**
+  - **SQLite `CHECK` Constraint (syntactic backstop):** Ensures any non-null value has exact length 10 and matches `GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`.
+  - **Application / Pydantic Layer (authoritative domain rules):** Enforces required presence on self-service registration (`POST /api/v1/auth/register`), valid calendar date (rejecting impossible dates like `2020-02-30` or `2023-02-29`), non-future UTC date, minimum 18-year age eligibility (including Feb 29 -> Mar 1 in non-leap years), and lower bound (`>= 1900-01-01` and `<= 120` years before current UTC date).
+- **No Index Required:** `date_of_birth` is not a lookup/filter key; keeping it unindexed avoids unnecessary PII duplication in secondary B-tree structures.
+
+### 4.6 Idempotent Startup Schema Migrations (Persisted SQLite Volumes)
+Because `CREATE TABLE IF NOT EXISTS users (...)` does not alter an already-existing `users` table on persisted SQLite files (such as Docker Compose's `banking_data:/data/banking.db` volume), `DatabaseManager.init_db()` MUST run an idempotent migration routine immediately after executing `schema.sql`:
+
+1. Ensure `PRAGMA foreign_keys = ON;` is active.
+2. Within an explicit `BEGIN IMMEDIATE ... COMMIT` transaction (rolling back on error):
+   - Inspect existing columns of `users` via `PRAGMA table_info(users)`.
+   - Collect the set of column names: `{row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}`.
+   - If `"date_of_birth"` is **not** present in `users`, execute:
+     ```sql
+     ALTER TABLE users ADD COLUMN date_of_birth TEXT NULL CHECK (
+         date_of_birth IS NULL
+         OR (
+             length(date_of_birth) = 10
+             AND date_of_birth GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+         )
+     );
+     ```
+3. **Idempotency Guarantees:**
+   - **Fresh database:** `schema.sql` creates `users` with `date_of_birth`; `PRAGMA table_info(users)` already contains `"date_of_birth"` -> migration is a clean no-op.
+   - **Existing pre-DOB database:** `ALTER TABLE` appends `date_of_birth` with value `NULL` for all existing rows (satisfying the `CHECK` constraint without touching existing rows or breaking foreign keys).
+   - **Repeated invocations:** Both `python -m app.cli init-db` (`entrypoint.sh`) and FastAPI lifespan startup (`app.main`) call `DatabaseManager.init_db()` safely on every boot.
+
 ---
 
 ## 5. Admin Bootstrap / Seed Strategy (`US-01.2`, `US-06.*`)
 
-Self-registration (`POST /api/v1/auth/register`) unconditionally assigns `role = 'customer'`. Privileged `admin` users are provisioned exclusively out-of-band via environment configuration:
+Self-registration (`POST /api/v1/auth/register`) unconditionally assigns `role = 'customer'` and requires a valid `date_of_birth`. Privileged `admin` users are provisioned exclusively out-of-band via environment configuration with `date_of_birth = NULL`:
 
 - **Environment Variables (optional):**
   - `BOOTSTRAP_ADMIN_EMAIL` (e.g., `admin@bank.local`)
   - `BOOTSTRAP_ADMIN_PASSWORD` (must satisfy password complexity rules)
   - `BOOTSTRAP_ADMIN_NAME` (default `"System Administrator"`)
 - **Execution Paths:**
-  1. **CLI Command:** `python -m app.cli seed-admin` reads the env vars, normalizes email (`strip().lower()`), hashes the password with `bcrypt`, and within `BEGIN IMMEDIATE` inserts into `users (role='admin')` if the email does not already exist (idempotent). Records an `audit_logs` entry (`actor_role='system'`, `action='user_registered'`, `outcome='success'`, `target_type='user'`).
+  1. **CLI Command:** `python -m app.cli seed-admin` reads the env vars, normalizes email (`strip().lower()`), hashes the password with `bcrypt`, and within `BEGIN IMMEDIATE` inserts into `users (role='admin', date_of_birth=NULL)` if the email does not already exist (idempotent). Records an `audit_logs` entry (`actor_role='system'`, `action='user_registered'`, `outcome='success'`, `target_type='user'`).
   2. **App Lifespan Startup (when all 3 or email+password env vars are set):** Runs the same idempotent `seed_admin_if_configured()` helper during FastAPI startup so local Docker/dev servers work out of the box once `.env` is configured.
   3. **Test Fixtures (`pytest`):** Tests inject test admin accounts directly via `seed_admin(...)` with ephemeral/test-local credentials defined in `tests/conftest.py`, keeping source code free of hardcoded credentials.

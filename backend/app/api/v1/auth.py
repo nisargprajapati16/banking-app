@@ -55,6 +55,7 @@ def me(current_user: AuthenticatedUser = Depends(get_current_user)) -> UserRespo
         id=current_user.id,
         full_name=current_user.full_name,
         email=current_user.email,
+        date_of_birth=current_user.date_of_birth,
         role=current_user.role,  # type: ignore[arg-type]
         created_at=current_user.created_at,
     )

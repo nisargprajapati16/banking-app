@@ -7,9 +7,9 @@ This directory defines the complete, implementation-ready technical architecture
 | Document | Scope |
 | :--- | :--- |
 | [README.md](./README.md) | High-level system architecture, component diagram, Architecture Decision Records (ADRs), and end-to-end story traceability matrix (`US-01.1` – `US-06.4`). |
-| [01-database-schema.md](./01-database-schema.md) | SQLite WAL configuration, full DDL (`CREATE TABLE`, `CHECK`, `FOREIGN KEY`, `UNIQUE`), integer-cent monetary columns, append-only immutability triggers, indexes, and admin bootstrap strategy. |
-| [02-api-contracts.md](./02-api-contracts.md) | RESTful `/api/v1` endpoint specifications, authentication & `Idempotency-Key` headers, exact decimal string payloads, pagination/filter contracts, standard error envelope, and HTTP status codes. |
-| [03-security-and-concurrency.md](./03-security-and-concurrency.md) | Password hashing, JWT + session revocation lifecycle, RBAC & ownership guards, SQLite `BEGIN IMMEDIATE` serialization, deadlock-free transfers, idempotency race safety, and failure-safe audit logging. |
+| [01-database-schema.md](./01-database-schema.md) | SQLite WAL configuration, full DDL (`CREATE TABLE`, `CHECK`, `FOREIGN KEY`, `UNIQUE`), idempotent schema migrations, integer-cent monetary columns, append-only immutability triggers, indexes, and admin bootstrap strategy. |
+| [02-api-contracts.md](./02-api-contracts.md) | RESTful `/api/v1` endpoint specifications, authentication & `Idempotency-Key` headers, exact decimal string payloads, DOB validation rules, pagination/filter contracts, standard error envelope, and HTTP status codes. |
+| [03-security-and-concurrency.md](./03-security-and-concurrency.md) | Password hashing, PII isolation (`date_of_birth`), JWT + session revocation lifecycle, RBAC & ownership guards, SQLite `BEGIN IMMEDIATE` serialization, deadlock-free transfers, idempotency race safety, and failure-safe audit logging. |
 | [04-project-structure-and-frontend.md](./04-project-structure-and-frontend.md) | `backend/` and `frontend/` directory layouts, backend layered architecture, React + TypeScript + Tailwind CSS routing/component architecture, and local dev/test configuration. |
 
 ---
@@ -65,15 +65,19 @@ flowchart LR
 - **Decision:** Read `JWT_SECRET_KEY` and optional `BOOTSTRAP_ADMIN_*` credentials from environment variables. Never hardcode static secret strings or default admin passwords in source code.
 - **Rationale:** Satisfies security best practices while providing deterministic admin provisioning for local development (`seed-admin` CLI / optional startup hook) and automated QA tests (`tests/conftest.py`).
 
+### ADR-007: Nullable ISO-8601 Date-Only Storage (`YYYY-MM-DD`) & Idempotent Startup Migration for `users.date_of_birth`
+- **Decision:** Store customer Date of Birth on `users.date_of_birth` as `TEXT NULL` in strict ISO-8601 calendar date format (`YYYY-MM-DD`, no time or timezone component), enforced as mandatory and validated (18+ UTC age eligibility, non-future, `>= 1900-01-01` and `<= 120` years) on `POST /api/v1/auth/register`. Apply an idempotent startup schema migration (`PRAGMA table_info(users)` + `ALTER TABLE users ADD COLUMN date_of_birth TEXT NULL ...`) inside `DatabaseManager.init_db()`.
+- **Rationale:** Storing a timezone-free calendar date prevents off-by-one-day timezone shifts; keeping the column nullable preserves zero-downtime backward compatibility for existing persisted SQLite volumes and out-of-band seeded `admin` users (`US-01.3 AC-2`); excluding `date_of_birth` from JWT claims, `audit_logs.metadata_json`, and cross-customer/bulk-admin responses enforces PII isolation (`US-01.3 AC-5`, `US-05.3 AC-3`).
+
 ---
 
 ## 4. End-to-End Traceability Matrix (`US-01.1` – `US-06.4`)
 
 | Story ID | Story Name | Primary DB Tables | API Endpoint(s) | Frontend Route / View |
 | :--- | :--- | :--- | :--- | :--- |
-| **US-01.1** | Customer Registration | `users`, `audit_logs` | `POST /api/v1/auth/register` | `/register` (`RegisterPage`) |
+| **US-01.1** | Customer Registration (with DOB) | `users` (`date_of_birth`), `audit_logs` | `POST /api/v1/auth/register` | `/register` (`RegisterPage` + DOB input & validation) |
 | **US-01.2** | User Login & Credential Verification | `users`, `sessions`, `audit_logs` | `POST /api/v1/auth/login` | `/login` (`LoginPage`) |
-| **US-01.3** | View Authenticated User Profile | `users`, `sessions` | `GET /api/v1/auth/me` | App Shell Header / Profile (`AuthContext`) |
+| **US-01.3** | View Authenticated User Profile (with DOB) | `users` (`date_of_birth`), `sessions` | `GET /api/v1/auth/me` | App Shell (`AuthContext`) + `/dashboard` Profile Summary |
 | **US-01.4** | Logout & Role Boundary Enforcement | `sessions`, `audit_logs` | `POST /api/v1/auth/logout` + all protected endpoints | Navbar Logout + `ProtectedRoute` / `AdminRoute` |
 | **US-02.1** | Open a New Bank Account | `accounts`, `audit_logs` | `POST /api/v1/accounts` | `/dashboard` (`OpenAccountModal` / form) |
 | **US-02.2** | List Owned Bank Accounts | `accounts` | `GET /api/v1/accounts` | `/dashboard` (`CustomerDashboardPage`) |

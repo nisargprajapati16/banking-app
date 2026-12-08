@@ -56,10 +56,16 @@ def register_and_login(
     full_name: str,
     email: str,
     password: str = "SecurePass123",
+    date_of_birth: str = "1995-05-15",
 ) -> dict[str, Any]:
     reg_resp = client.post(
         "/api/v1/auth/register",
-        json={"full_name": full_name, "email": email, "password": password},
+        json={
+            "full_name": full_name,
+            "email": email,
+            "date_of_birth": date_of_birth,
+            "password": password,
+        },
     )
     assert reg_resp.status_code == 201, reg_resp.text
     login_resp = client.post(
