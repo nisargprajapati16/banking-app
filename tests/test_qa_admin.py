@@ -73,6 +73,8 @@ def test_us_06_1_ac1_to_ac4_admin_accounts_overview_filters_and_rbac(
         assert item["owner"]["id"] == owner_cust["user"]["id"]
         assert item["owner"]["email"] == owner_cust["email"]
         assert item["owner"]["full_name"] == owner_cust["user"]["full_name"]
+        assert "date_of_birth" not in item["owner"]
+        assert owner_cust["date_of_birth"] not in search_resp.text
 
     # AC-2: Filter by status=frozen + search by owner email
     frozen_resp = http_client.get(

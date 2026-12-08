@@ -45,6 +45,7 @@ sequenceDiagram
 - `role`: `"customer"` | `"admin"`
 - `iat`: issued-at Unix timestamp (UTC)
 - `exp`: expiration Unix timestamp (`iat + JWT_ACCESS_TOKEN_EXPIRE_SECONDS`, default `3600`)
+- **No PII in JWT Payload:** User PII such as `date_of_birth` MUST NOT be embedded in JWT claims; `sessions JOIN users` is the sole authoritative source for `GET /api/v1/auth/me`.
 
 ### 2.2 Server-Side Session Revocation (`US-01.4 AC-1`)
 1. **On `POST /api/v1/auth/login`:**
@@ -72,6 +73,19 @@ For `/api/v1/accounts/{account_id}*` and transfer `source_account_id`:
 1. Look up account by ID.
 2. If not found -> return `404 ACCOUNT_NOT_FOUND` (matches `US-02.3 AC-3`, `US-03.1 AC-5`, `US-05.1 AC-5`).
 3. If `account.user_id != current_user.id` -> record `access_denied` audit log (`target_type="account"`, `target_id=account.id`) and return `403 ACCOUNT_OWNERSHIP_REQUIRED` (matches `US-02.3 AC-2`, `US-03.1 AC-4`, `US-03.2 AC-6`, `US-04.1 AC-6`, `US-05.1 AC-4`).
+
+### 3.3 PII Protection & Data Minimization (`date_of_birth` — `US-01.1`, `US-01.3`, `US-05.3`)
+- **Classification:** `users.date_of_birth` is Personally Identifiable Information (PII).
+- **Strict Self-Scoped Disclosure:**
+  - `date_of_birth` is returned **only** for the owning/authenticated user in `POST /api/v1/auth/register` (`response.user`), `POST /api/v1/auth/login` (`response.user`), and `GET /api/v1/auth/me`.
+  - Unauthenticated requests or requests with malformed/expired/revoked tokens to `GET /api/v1/auth/me` fail with `401` before any profile or DOB data is loaded or returned (`US-01.3 AC-3`, `AC-4`).
+  - Customer banking endpoints (`/api/v1/accounts*`, `/api/v1/transfers`, `/api/v1/accounts/{id}/transactions`) MUST NEVER return any user's `date_of_birth`, including counterparty owner data (`US-01.3 AC-5`).
+  - Admin bulk account overview endpoints (`GET /api/v1/admin/accounts`, freeze/unfreeze responses) expose only `{id, full_name, email}` on `owner` and omit `date_of_birth` per data minimization.
+- **Audit Log & Log Redaction (`US-01.1`, `US-05.3 AC-3`):**
+  - `audit_logs.metadata_json` MUST NEVER contain `date_of_birth` (raw or derived), plaintext passwords, password hashes, or session secret tokens.
+  - On `user_registered`, write only minimal non-secret/non-DOB metadata (e.g., `{"email": req.email, "role": "customer"}`).
+  - Application logs and exception payloads must likewise never log raw `date_of_birth` values or passwords.
+- **Immutability in MVP:** No self-service endpoint may modify `users.date_of_birth` after registration.
 
 ---
 
@@ -155,7 +169,7 @@ To guarantee that audit logs are **atomic with success** AND **never lost on rol
 ### 5.1 Audited Events Matrix
 | Event Action | Trigger | Outcome | Actor | Target |
 | :--- | :--- | :--- | :--- | :--- |
-| `user_registered` | `POST /auth/register` success (or admin seed) | `success` | new user / `system` | `user:<id>` |
+| `user_registered` | `POST /auth/register` success (or admin seed) | `success` | new user / `system` | `user:<id>` (metadata excludes password & raw `date_of_birth`) |
 | `login_succeeded` | `POST /auth/login` valid credentials | `success` | user | `session:<jti>` |
 | `login_failed` | `POST /auth/login` wrong password or unknown email | `failure` | user or `null` (`anonymous`) | `user:<id>` or `null` |
 | `logout` | `POST /auth/logout` | `success` | user | `session:<jti>` |

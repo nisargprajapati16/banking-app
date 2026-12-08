@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ApiClientError } from "../api/client";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { useAuth } from "../context/AuthContext";
+import { getDobBounds, validateDateOfBirth } from "../utils/dob";
 
 export function RegisterPage() {
   const { user, isLoading, register } = useAuth();
@@ -10,9 +11,13 @@ export function RegisterPage() {
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [password, setPassword] = useState("");
+  const [dobError, setDobError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<ApiClientError | string | null>(null);
+
+  const { minDob, maxDob } = getDobBounds();
 
   if (!isLoading && user) {
     return (
@@ -23,6 +28,7 @@ export function RegisterPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setDobError(null);
 
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
@@ -35,6 +41,14 @@ export function RegisterPage() {
       setError("Email address is required.");
       return;
     }
+
+    const dobValidationError = validateDateOfBirth(dateOfBirth);
+    if (dobValidationError) {
+      setDobError(dobValidationError);
+      setError(dobValidationError);
+      return;
+    }
+
     if (password.length < 8 || password.length > 128) {
       setError("Password must be between 8 and 128 characters.");
       return;
@@ -49,6 +63,7 @@ export function RegisterPage() {
       const created = await register({
         full_name: trimmedName,
         email: trimmedEmail,
+        date_of_birth: dateOfBirth,
         password,
       });
       navigate("/login", {
@@ -60,6 +75,14 @@ export function RegisterPage() {
       });
     } catch (err) {
       if (err instanceof ApiClientError) {
+        if (err.status === 422) {
+          const dobDetail = err.details.find(
+            (detail) => detail.field === "date_of_birth",
+          );
+          if (dobDetail) {
+            setDobError(dobDetail.reason);
+          }
+        }
         setError(err);
       } else {
         setError("Registration failed. Please try again.");
@@ -85,7 +108,7 @@ export function RegisterPage() {
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <ErrorBanner error={error} onDismiss={() => setError(null)} />
 
             <div>
@@ -125,6 +148,52 @@ export function RegisterPage() {
                 placeholder="alice@example.com"
                 className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="reg-dob"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Date of Birth
+              </label>
+              <input
+                id="reg-dob"
+                name="date_of_birth"
+                type="date"
+                autoComplete="bday"
+                required
+                min={minDob}
+                max={maxDob}
+                value={dateOfBirth}
+                onChange={(e) => {
+                  setDateOfBirth(e.target.value);
+                  if (dobError) {
+                    setDobError(null);
+                  }
+                }}
+                aria-invalid={Boolean(dobError)}
+                aria-describedby={
+                  dobError ? "reg-dob-error reg-dob-help" : "reg-dob-help"
+                }
+                className={`mt-1 block w-full rounded-md border px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-1 ${
+                  dobError
+                    ? "border-rose-500 focus:border-rose-600 focus:ring-rose-600"
+                    : "border-slate-300 focus:border-slate-900 focus:ring-slate-900"
+                }`}
+              />
+              {dobError && (
+                <p
+                  id="reg-dob-error"
+                  role="alert"
+                  className="mt-1 text-xs font-medium text-rose-600"
+                >
+                  {dobError}
+                </p>
+              )}
+              <p id="reg-dob-help" className="mt-1 text-xs text-slate-500">
+                You must be at least 18 years old to register.
+              </p>
             </div>
 
             <div>

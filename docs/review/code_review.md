@@ -2,11 +2,75 @@
 
 **Project:** Banking Application MVP (`banking_app_agents`)  
 **Reviewer:** Independent Code & Security Reviewer Agent  
-**Review Verdict:** **`APPROVED`** (0 `BLOCKING` findings; 5 `WARNING`s, 4 `NIT`s)
+**Latest Review Scope:** Issue #1 — Sign-Up Date of Birth (`feat/ISSUE-1-signup-dob` vs `main`)  
+**Review Verdict:** **`APPROVED`** (0 `BLOCKING` findings; 2 `WARNING`s, 3 `NIT`s)
 
 ---
 
-## 1. Executive Summary & Scope Audited
+## Issue #1 Review: Sign-Up Date of Birth (`feat/ISSUE-1-signup-dob`)
+
+- **Branch / Base:** `feat/ISSUE-1-signup-dob` relative to `main`
+- **Tracked Task:** `docs/tasks/ISSUE-1-signup-dob.md`
+- **Issue #1 Verdict:** **`APPROVED`** (0 `BLOCKING` findings; 2 `WARNING`s, 3 `NIT`s)
+
+### 1. Diff Scope Audited
+
+Audited exclusively the 20 modified files and 2 newly added files relative to `main`:
+- **Requirements & Architecture Contracts:** `docs/requirements/01-auth-and-users.md`, `docs/requirements/05-transactions-and-audit.md`, `docs/requirements/README.md`, `docs/architecture/01-database-schema.md`, `docs/architecture/02-api-contracts.md`, `docs/architecture/03-security-and-concurrency.md`, `docs/architecture/04-project-structure-and-frontend.md`, `docs/architecture/README.md`, `docs/tasks/ISSUE-1-signup-dob.md`
+- **Backend:** `backend/app/db/schema.sql`, `backend/app/db/connection.py`, `backend/app/repositories/user_repo.py`, `backend/app/repositories/session_repo.py`, `backend/app/schemas/auth.py`, `backend/app/services/auth_service.py`, `backend/app/api/v1/auth.py`, `backend/tests/conftest.py`, `backend/tests/test_auth.py`
+- **Frontend:** `frontend/src/types/api.ts`, `frontend/src/utils/dob.ts` *(new)*, `frontend/src/pages/RegisterPage.tsx`, `frontend/src/pages/DashboardPage.tsx`
+
+### 2. Audit Summary by Checklist Area
+
+| Checklist Area | Status | Verification Notes |
+| :--- | :--- | :--- |
+| **Secret-Scanner & Credential Hygiene** | **Pass** | Scanned all added/modified lines in `git diff main` and untracked files. Zero `eyJ...` JWT literals, zero private keys/provider tokens, zero fallback secrets, and zero hardcoded credentials added. New backend tests in `backend/tests/test_auth.py` dynamically generate ephemeral credentials via `_ephemeral_password()` (`secrets.token_urlsafe(10)`) and `secrets.token_urlsafe(32)`. |
+| **Backend Schema & Idempotent Migration** | **Pass** | `users.date_of_birth TEXT NULL` matches `01-database-schema.md` verbatim with the `length(date_of_birth) = 10 AND date_of_birth GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'` `CHECK` constraint and no PII index. `DatabaseManager._run_migrations()` executes inside `BEGIN IMMEDIATE ... COMMIT` (with `ROLLBACK` on error and connection closure in `init_db()`'s `finally:`), checks `PRAGMA table_info(users)`, and applies `ALTER TABLE users ADD COLUMN date_of_birth ...` idempotently. |
+| **Backend & Frontend Contract Alignment** | **Pass** | `validate_date_of_birth` in `backend/app/schemas/auth.py` and `frontend/src/utils/dob.ts` follow the exact 5-step UTC check order (presence/type -> strict `YYYY-MM-DD` & Gregorian calendar validity -> non-future UTC -> 18+ age with Feb 29 -> Mar 1 leap-year rule -> `max(1900-01-01, today_utc - 120y)` lower bound) with identical error strings. Backend uses `\Z` and ASCII `[0-9]` to reject trailing newlines and Unicode digits; frontend uses `setUTCFullYear` to avoid JS `0000–0099` year coercion. `422 VALIDATION_ERROR` envelope and `date_of_birth: str | None` on `POST /auth/register`, `POST /auth/login`, and `GET /auth/me` match `02-api-contracts.md`. |
+| **PII Isolation & Security** | **Pass** | `date_of_birth` is excluded from JWT claims (`backend/app/core/security.py`), `audit_logs.metadata_json` (`user_registered`, `login_*`, `logout`, `seed_admin`), customer account/transaction/transfer responses, admin bulk account listings, and `Layout.tsx` navbar. All modified SQL queries use `?` parameterization. `ConfigDict(extra="forbid")` remains enforced on `RegisterRequest`, and no self-service DOB mutation endpoint exists. |
+| **Edge Cases, Legacy Compatibility & UX** | **Pass (with Warnings/Nits)** | Legacy/seeded `NULL` DOB records authenticate and return `"date_of_birth": null` cleanly, rendered as `"Not provided"` in `DashboardPage.tsx`. `RegisterPage.tsx` exposes accessible `<input type="date">` controls (`htmlFor`, `autoComplete="bday"`, `min`/`max`, `aria-invalid`, `aria-describedby`), handles backend `422` `details` for `date_of_birth`, and has thorough backend unit/integration coverage in `backend/tests/test_auth.py`. |
+
+### 3. Issue #1 Findings
+
+#### `BLOCKING` Findings
+*None.*
+
+#### `WARNING` Findings
+
+##### W-ISSUE1-1: No Automated Unit Tests for `frontend/src/utils/dob.ts`
+- **Location:** `frontend/src/utils/dob.ts` (`getDobBounds`, `validateDateOfBirth`)
+- **Observation:** `dob.ts` implements pure, deterministic UTC calendar boundary logic (exact 18th birthday, Feb 29 -> Mar 1 leap-year transition, `1900-01-01` floor, rolling 120-year leap-day boundary, and `setUTCFullYear` round-trip validation) with an injectable `now: Date` parameter, but no automated frontend unit test file exercises these branches yet (`frontend/package.json` currently has no Vitest/Jest test runner, consistent with baseline `W-5`).
+- **Recommendation:** Add lightweight automated unit tests for `frontend/src/utils/dob.ts` (e.g., via Vitest or Node's built-in test runner) verifying parity with `backend/tests/test_auth.py`, and ensure downstream QA Playwright E2E tests exercise client-side and server-side DOB validation paths.
+
+##### W-ISSUE1-2: Stale Top-Level `ErrorBanner` & Duplicate `role="alert"` Announcement on Client-Side DOB Error
+- **Location:** `frontend/src/pages/RegisterPage.tsx` (`handleSubmit` lines 45–50; DOB `onChange` lines 169–174; `<p id="reg-dob-error" role="alert">` line 188) and `frontend/src/components/ErrorBanner.tsx` (line 20)
+- **Observation:**
+  1. When client-side DOB validation fails, `handleSubmit` assigns the exact same error string to both `dobError` (inline under the DOB field) and `error` (`<ErrorBanner>`). When the user edits the DOB field, `onChange` clears `dobError` (`setDobError(null)`) but leaves the stale DOB message visible in `<ErrorBanner>` until dismissed or resubmitted.
+  2. Rendering both `<ErrorBanner role="alert">` and `<p id="reg-dob-error" role="alert">` simultaneously with identical text causes screen readers to announce the same error message twice.
+- **Recommendation:** Clear `error` in the DOB `onChange` handler when `error === dobError`, and consider keeping `role="alert"` on only one region (or using a concise summary in `<ErrorBanner>` while keeping the field-specific message in `reg-dob-error`).
+
+#### `NIT` Findings
+
+1. **Broad `sqlite3.IntegrityError` Mapping in `register_customer` (`backend/app/services/auth_service.py`, lines 99–100):**  
+   `except sqlite3.IntegrityError as exc: raise EmailAlreadyExistsError() from exc` maps any integrity error on `users` insertion to `409 EMAIL_ALREADY_EXISTS`. Because `RegisterRequest` validates `date_of_birth` beforehand, a `CHECK` constraint violation is unreachable through the API, but checking `"UNIQUE constraint failed: users.email"` in `str(exc)` makes the handler more resilient to future table constraints.
+2. **Redundant `PRAGMA foreign_keys = ON;` in `_run_migrations` (`backend/app/db/connection.py`, lines 41 & 76):**  
+   `init_db()` enables `PRAGMA foreign_keys = ON;` right before invoking `_run_migrations(conn)`, which executes the same pragma again (properly before `BEGIN IMMEDIATE`). Harmless and defensively safe if `_run_migrations` is invoked standalone.
+3. **Sequential Client-Side Validation Short-Circuit (`frontend/src/pages/RegisterPage.tsx`, lines 36–50):**  
+   Submitting a completely empty sign-up form stops at the Full Name check before evaluating DOB, so the DOB inline error only appears after Full Name and Email are filled. Matches existing form behavior; collecting all field validation errors in one pass would further improve usability.
+
+### 4. Issue #1 Verdict
+
+**Verdict: `APPROVED`**
+
+Zero `BLOCKING` findings were identified for Issue #1 (`feat/ISSUE-1-signup-dob`). Secret hygiene, UTC validation parity, idempotent SQLite migration, legacy `NULL` DOB backward compatibility, and PII isolation all satisfy the requirement and architecture contracts. The branch is approved to proceed to Stage 5 (QA Agent verification).
+
+---
+
+## Baseline Review History: Initial Banking Application MVP
+
+**Baseline Verdict:** **`APPROVED`** (0 `BLOCKING` findings; 5 `WARNING`s, 4 `NIT`s)
+
+### 1. Executive Summary & Scope Audited
 
 An independent static code and security audit was performed against:
 - Product Requirements: `docs/requirements/*.md` (`US-01.1` through `US-06.4`)

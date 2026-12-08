@@ -79,6 +79,9 @@ banking_app_agents/
         ├── index.css                  # Tailwind directives
         ├── types/
         │   └── api.ts                 # TypeScript interfaces matching 02-api-contracts.md
+        ├── utils/
+        │   ├── format.ts              # Currency & UTC date/time formatting helpers
+        │   └── dob.ts                 # UTC DOB bounds & client-side validation matching backend rules
         ├── api/
         │   ├── client.ts              # Typed fetch wrapper, Bearer token, standard error parser
         │   ├── auth.ts
@@ -123,6 +126,11 @@ banking_app_agents/
    - Single authoritative helper module:
      - `parse_usd_to_cents(raw: str | int | float | Decimal) -> int`
      - `format_cents_to_usd(cents: int) -> str` (e.g., `15025` -> `"150.25"`)
+5. **User Date of Birth (`date_of_birth`) Backend Alignment:**
+   - `db/schema.sql` & `db/connection.py`: Define `users.date_of_birth TEXT NULL CHECK (...)` in `schema.sql` and run idempotent `PRAGMA table_info(users)` -> `ALTER TABLE users ADD COLUMN date_of_birth ...` inside `DatabaseManager.init_db()`.
+   - `schemas/auth.py`: Add `validate_date_of_birth(...)` helper (strict `YYYY-MM-DD`, valid calendar date, non-future UTC, `>= 18` years with Feb 29 -> Mar 1 rule, `>= max(1900-01-01, today_utc - 120y)`); add required `date_of_birth: str` to `RegisterRequest` and `date_of_birth: str | None` to `UserResponse`.
+   - `repositories/user_repo.py` & `repositories/session_repo.py`: Include `date_of_birth` in `create_user(..., date_of_birth: str | None = None)`, `get_by_id`, `get_by_email`, and `get_session_with_user`.
+   - `services/auth_service.py` & `api/v1/auth.py`: Add `date_of_birth: str | None` to `AuthenticatedUser`, map it in `_row_to_user_response` and `GET /api/v1/auth/me`, pass `req.date_of_birth` in `register_customer`, pass `date_of_birth=None` in `seed_admin`, and ensure `user_registered` audit metadata excludes `date_of_birth`.
 
 ---
 
@@ -132,8 +140,8 @@ banking_app_agents/
 | Path | Access | Page Component | Primary Capabilities |
 | :--- | :--- | :--- | :--- |
 | `/login` | Public (redirects logged-in user to `/dashboard` or `/admin`) | `LoginPage` | Email/password login (`US-01.2`) |
-| `/register` | Public | `RegisterPage` | Customer registration with password complexity hints (`US-01.1`) |
-| `/dashboard` | `customer` | `DashboardPage` | Account summary cards, open checking/savings modal (`US-02.1`, `US-02.2`) |
+| `/register` | Public | `RegisterPage` | Customer registration with full name, email, Date of Birth (`<input type="date">`), and password complexity/age eligibility hints (`US-01.1`) |
+| `/dashboard` | `customer` | `DashboardPage` | Read-only customer profile summary (including stored DOB or `"Not provided"`), account summary cards, open checking/savings modal (`US-01.3`, `US-02.1`, `US-02.2`) |
 | `/accounts/:accountId` | `customer` | `AccountDetailPage` | Balance & status banner, Deposit/Withdraw tabs (disabled with clear message if `frozen`), paginated & filterable transaction history (`US-02.3`, `US-03.*`, `US-05.*`) |
 | `/transfers` | `customer` | `TransferPage` | Select owned source account, destination (`own account` selector OR `account number` input), amount, description, stable `Idempotency-Key` per submission attempt (`US-04.1`, `US-04.2`) |
 | `/admin` | `admin` | `AdminAccountsPage` | System-wide account table, status/type/search filters, Freeze/Unfreeze modals requiring reason (`US-06.1` – `US-06.3`) |
@@ -149,6 +157,53 @@ banking_app_agents/
    - Store `access_token` in `localStorage` (or `sessionStorage`), hydrate `AuthContext` via `GET /api/v1/auth/me` on mount, call `POST /api/v1/auth/logout` on logout click before clearing local token state, and automatically clear + redirect to `/login` on `401` responses.
 4. **Clean Default Tailwind Design:**
    - Neutral slate/gray background (`bg-slate-50`), crisp white cards (`bg-white border border-slate-200 rounded-lg shadow-sm`), clear tabular numeric alignment (`tabular-nums`) for balances and ledger columns, and accessible status badges (`active` emerald, `frozen` rose/amber).
+
+### 3.3 Sign-Up Date of Birth (`RegisterPage`), Types & Profile Display (`US-01.1`, `US-01.3`)
+1. **TypeScript Contracts (`frontend/src/types/api.ts`):**
+   - `User`:
+     ```ts
+     export interface User {
+       id: string;
+       full_name: string;
+       email: string;
+       date_of_birth: string | null;
+       role: UserRole;
+       created_at: string;
+     }
+     ```
+   - `RegisterRequest`:
+     ```ts
+     export interface RegisterRequest {
+       full_name: string;
+       email: string;
+       date_of_birth: string;
+       password: string;
+     }
+     ```
+2. **UTC Date-of-Birth Helper (`frontend/src/utils/dob.ts`):**
+   - Pure, unit-testable functions accepting an optional `now: Date = new Date()` parameter for deterministic tests:
+     - `getUtcTodayDateString(now?: Date): string` -> returns current UTC calendar date `"YYYY-MM-DD"`.
+     - `getDobBounds(now?: Date): { minDob: string; maxDob: string; todayUtc: string }`:
+       - `minDob`: `max("1900-01-01", todayUtc - 120 years)` (mapping Feb 29 -> Mar 1 if `year - 120` is non-leap).
+       - `maxDob`: latest 18+ eligible DOB relative to `todayUtc` (e.g., on `2026-03-01` -> `"2008-03-01"`; on `2026-02-28` -> `"2008-02-28"`).
+     - `validateDateOfBirth(value: string, now?: Date): string | null`: mirrors backend check order identically and returns `null` if valid or a human-readable error message:
+       1. Blank/whitespace -> `"Date of birth is required."`
+       2. Not strict `YYYY-MM-DD` or impossible calendar date (verify round-trip `year`/`month`/`day` on UTC `Date` so JS does not silently roll `"2020-02-30"` to March!) -> `"Date of birth must be a valid calendar date in YYYY-MM-DD format."`
+       3. Future date (`value > todayUtc`) -> `"Date of birth cannot be in the future."`
+       4. Under 18 on `todayUtc` (computing 18th birthday with Feb 29 -> Mar 1 in non-leap years) -> `"Registrants must be at least 18 years old."`
+       5. Earlier than `minDob` (`< 1900-01-01` or `> 120` years ago) -> `"Date of birth is outside the acceptable range (must be on or after 1900-01-01 and within the last 120 years)."`
+3. **Register Form (`frontend/src/pages/RegisterPage.tsx`):**
+   - Place the **Date of Birth** field between Email Address and Password:
+     - `<label htmlFor="reg-dob">Date of Birth</label>`
+     - `<input id="reg-dob" name="date_of_birth" type="date" autoComplete="bday" required min={minDob} max={maxDob} value={dateOfBirth} onChange={...} aria-invalid={Boolean(dobError)} aria-describedby={dobError ? "reg-dob-error reg-dob-help" : "reg-dob-help"} />`
+     - Helper text (`id="reg-dob-help"`): `"You must be at least 18 years old to register."`
+     - Inline field error (`id="reg-dob-error"`, `role="alert"`, rose-600 text) rendered directly beneath the DOB input whenever client-side DOB validation fails OR the backend returns a `422` `ApiClientError` whose `details` contain `field === "date_of_birth"`.
+   - Add `noValidate` on `<form onSubmit={handleSubmit} noValidate>` while keeping semantic `required`, `min`, and `max` attributes on the `<input type="date">` so browser date pickers enforce visual bounds AND submitting invalid/empty/underage/future values deterministically triggers inline + `<ErrorBanner>` validation messages rather than inconsistent native browser popups.
+   - Submit `{ full_name: trimmedName, email: trimmedEmail, date_of_birth: dateOfBirth, password }` via `register(...)` from `AuthContext`.
+4. **Profile Display & PII Hygiene (`DashboardPage.tsx` & `Layout.tsx`):**
+   - `Layout.tsx`: Keep the global header minimal (`full_name`, `email`, `role`, `Logout`) — do **not** display `date_of_birth` in the persistent top navbar.
+   - `DashboardPage.tsx`: Render a compact, read-only customer profile summary card/row sourced from `useAuth().user` displaying Full Name, Email, and Date of Birth (`user.date_of_birth ?? "Not provided"`), clearly reflecting the authenticated user's persisted DOB (`US-01.3 AC-1`) while gracefully rendering legacy/migrated accounts with `date_of_birth: null` (`US-01.3 AC-2`).
+   - No customer view ever displays another customer's DOB (`US-01.3 AC-5`), and no edit-DOB control is exposed in MVP.
 
 ---
 

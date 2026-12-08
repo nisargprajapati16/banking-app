@@ -100,7 +100,7 @@ As a compliance officer / system administrator, I want every security-sensitive 
   - Actor user ID (nullable only for unauthenticated events like failed login with unknown email) and actor role
   - Action type and outcome (`success` or `failure`)
   - Target resource type & identifier (e.g., `account:ACC-101`, `user:USR-12`)
-  - Structured metadata/context (e.g., amount, reason, failure reason, idempotency key—**never** passwords, password hashes, or secret tokens)
+  - Structured metadata/context (e.g., amount, reason, failure reason, idempotency key—**never** passwords, password hashes, secret tokens, or raw sensitive PII such as Date of Birth)
 - **Immutability:** No user—including `admin`—may update or delete audit log entries through any application capability.
 
 ### Acceptance Criteria
@@ -114,10 +114,10 @@ As a compliance officer / system administrator, I want every security-sensitive 
   **When** the system rejects the request,  
   **Then** an audit log entry is stored with outcome `failure` (or `access_denied`), Alice's actor ID, the target account ID, and the rejection reason.
 
-- **AC-3 (Security — Sensitive Secrets Excluded from Audit Logs):**  
+- **AC-3 (Security — Sensitive Secrets & Raw PII Excluded from Audit Logs):**  
   **Given** a user registers or attempts to log in (success or failure),  
   **When** the audit log entry is written,  
-  **Then** the entry never contains plaintext passwords, password hashes, or session secret tokens.
+  **Then** the entry never contains plaintext passwords, password hashes, session secret tokens, or raw Date of Birth PII.
 
 - **AC-4 (Immutability — Audit Logs Cannot Be Modified or Deleted):**  
   **Given** audit log entries exist in the system,  

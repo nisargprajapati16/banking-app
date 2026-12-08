@@ -5,6 +5,13 @@ CREATE TABLE IF NOT EXISTS users (
     id              TEXT PRIMARY KEY,
     email           TEXT NOT NULL UNIQUE,
     full_name       TEXT NOT NULL CHECK (length(trim(full_name)) >= 1 AND length(full_name) <= 120),
+    date_of_birth   TEXT NULL CHECK (
+                        date_of_birth IS NULL
+                        OR (
+                            length(date_of_birth) = 10
+                            AND date_of_birth GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+                        )
+                    ),
     password_hash   TEXT NOT NULL,
     role            TEXT NOT NULL CHECK (role IN ('customer', 'admin')),
     created_at      TEXT NOT NULL

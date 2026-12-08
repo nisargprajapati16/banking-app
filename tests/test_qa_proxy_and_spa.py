@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 
-@pytest.mark.parametrize("spa_path", ["/", "/login", "/dashboard"])
+@pytest.mark.parametrize("spa_path", ["/", "/login", "/register", "/dashboard"])
 def test_spa_html_routes_served(http_client: httpx.Client, spa_path: str) -> None:
     """Verify SPA routes return 200 HTML shell containing React root mount."""
     resp = http_client.get(spa_path)

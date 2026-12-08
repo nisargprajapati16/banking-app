@@ -10,6 +10,7 @@ The MVP enables individual banking customers to register, authenticate, open `ch
 - External wire / ACH / card network integrations.
 - Interest accrual, scheduled recurring transfers, overdraft lines of credit, and fee schedules.
 - Self-service password reset via email/SMS or multi-factor authentication (MFA).
+- Self-service editing of Date of Birth (DOB) after initial registration (requires formal KYC re-verification outside MVP).
 
 ---
 
@@ -32,6 +33,7 @@ The MVP enables individual banking customers to register, authenticate, open `ch
 - **Internal Transfer:** An atomic movement of funds from a source account to a distinct destination account within the banking system.
 - **Idempotency Key:** A client-supplied unique token accompanying a transfer request so that network retries return the original outcome without executing a duplicate debit/credit.
 - **Frozen Account:** An account placed into `frozen` status by an administrator; all balance-mutating operations (deposits, withdrawals, incoming/outgoing transfers) are blocked while read access remains permitted.
+- **Date of Birth (DOB):** A customer's calendar birth date represented as an ISO 8601 calendar date (`YYYY-MM-DD`, without time-of-day or timezone offset), collected during self-service registration for identity verification and banking age eligibility (minimum 18 years old). Treated as Personally Identifiable Information (PII).
 - **Audit Log Entry:** An append-only, immutable record capturing who performed or attempted a sensitive action, what target entity was affected, the outcome (`success` or `failure`), timestamp, and contextual metadata.
 
 ---
@@ -43,10 +45,11 @@ The MVP enables individual banking customers to register, authenticate, open `ch
 3. **Atomicity & Conservation of Funds:** Every internal transfer must execute as an indivisible all-or-nothing operation. Either both the source debit and destination credit (plus their ledger records) succeed together, or neither takes effect.
 4. **Idempotent Transfers:** Repeating a transfer request with the same Idempotency Key and identical payload must never double-debit or double-credit; it must return the original transfer outcome. Reusing an Idempotency Key with mismatched parameters must be rejected as a conflict.
 5. **Concurrency & Double-Spend Protection:** Concurrent withdrawals or transfers from the same account must be serialized/guarded at the business-state boundary so that simultaneous requests cannot read a stale balance and overdraw the account.
-6. **Strict Authorization & Ownership Isolation:**
+6. **Strict Authorization, Ownership & PII Isolation:**
    - Unauthenticated requests to protected capabilities must be rejected.
    - Customers may only view, deposit into, withdraw from, transfer *from*, and inspect transactions of accounts they own.
    - Only `admin` users may access administrative endpoints/capabilities (all-account overview, freeze/unfreeze, audit log inspection).
+   - User PII (such as Date of Birth) is accessible only to the owning authenticated user (and authorized `admin` operators where user inspection exists) and must never be disclosed to other customers or unauthenticated callers.
 7. **Frozen Account Enforcement:** Any balance-changing operation (deposit, withdrawal, transfer as source, or transfer as destination) involving a `frozen` account must be rejected.
 8. **Immutable Ledger & Audit Trail:** Ledger transactions and audit log entries are append-only; they must never be edited or deleted once recorded.
 

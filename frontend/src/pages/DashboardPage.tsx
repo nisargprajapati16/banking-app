@@ -6,10 +6,12 @@ import { ErrorBanner } from "../components/ErrorBanner";
 import { Layout } from "../components/Layout";
 import { OpenAccountModal } from "../components/OpenAccountModal";
 import { StatusBadge } from "../components/StatusBadge";
+import { useAuth } from "../context/AuthContext";
 import type { Account } from "../types/api";
 import { formatDateTime, formatUsd } from "../utils/format";
 
 export function DashboardPage() {
+  const { user } = useAuth();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiClientError | string | null>(null);
@@ -70,6 +72,43 @@ export function DashboardPage() {
             </button>
           </div>
         </div>
+
+        {user && (
+          <section
+            aria-label="Customer Profile"
+            className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Profile Details
+            </h2>
+            <dl className="mt-3 grid gap-4 sm:grid-cols-3">
+              <div>
+                <dt className="text-xs text-slate-500">Full Name</dt>
+                <dd className="mt-0.5 text-sm font-medium text-slate-900">
+                  {user.full_name}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500">Email</dt>
+                <dd className="mt-0.5 text-sm font-medium text-slate-900">
+                  {user.email}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500">Date of Birth</dt>
+                <dd
+                  className={`mt-0.5 text-sm font-medium ${
+                    user.date_of_birth
+                      ? "tabular-nums text-slate-900"
+                      : "text-slate-500"
+                  }`}
+                >
+                  {user.date_of_birth ?? "Not provided"}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        )}
 
         <ErrorBanner error={error} onDismiss={() => setError(null)} />
 

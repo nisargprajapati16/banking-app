@@ -43,6 +43,7 @@ class AuthenticatedUser:
     id: str
     email: str
     full_name: str
+    date_of_birth: str | None
     role: str
     created_at: str
     session_id: str
@@ -53,6 +54,7 @@ def _row_to_user_response(row: sqlite3.Row) -> UserResponse:
         id=row["id"],
         full_name=row["full_name"],
         email=row["email"],
+        date_of_birth=row["date_of_birth"],
         role=row["role"],
         created_at=row["created_at"],
     )
@@ -78,6 +80,7 @@ def register_customer(
                 user_id=user_id,
                 email=req.email,
                 full_name=req.full_name,
+                date_of_birth=req.date_of_birth,
                 password_hash=password_hash,
                 role="customer",
                 created_at=now,
@@ -197,6 +200,7 @@ def authenticate_token(
         id=row["user_id"],
         email=row["email"],
         full_name=row["full_name"],
+        date_of_birth=row["date_of_birth"],
         role=row["role"],
         created_at=row["user_created_at"],
         session_id=row["session_id"],
@@ -260,6 +264,7 @@ def seed_admin(
             user_id=admin_id,
             email=normalized_email,
             full_name=trimmed_name,
+            date_of_birth=None,
             password_hash=password_hash,
             role="admin",
             created_at=now,
