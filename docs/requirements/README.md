@@ -3,7 +3,7 @@
 ## 1. Overview & MVP Scope
 This document suite defines the business requirements, domain rules, and testable Acceptance Criteria for the **Banking Application MVP**.
 
-The MVP enables individual banking customers to register, authenticate, open `checking` and `savings` accounts, deposit and withdraw funds, execute atomic internal transfers to other accounts, and review paginated transaction histories. Administrative users (`admin` role) can inspect all customer accounts, freeze or unfreeze accounts for compliance or fraud prevention, and audit all security- and ledger-relevant events.
+The MVP enables individual banking customers to register, authenticate, open `checking` and `savings` accounts, deposit and withdraw funds, execute atomic internal transfers to other accounts, and review paginated transaction histories. Administrative users (`admin` role) can inspect all customer accounts, freeze or unfreeze accounts for compliance or fraud prevention, and audit all security- and ledger-relevant events. All unauthenticated and authenticated web views also support switching between Light and Dark appearance themes persisted locally per browser/device.
 
 ### Out of Scope for MVP
 - Multi-currency accounts and foreign exchange (MVP operates in a single currency: **USD**).
@@ -11,6 +11,7 @@ The MVP enables individual banking customers to register, authenticate, open `ch
 - Interest accrual, scheduled recurring transfers, overdraft lines of credit, and fee schedules.
 - Self-service password reset via email/SMS or multi-factor authentication (MFA).
 - Self-service editing of Date of Birth (DOB) after initial registration (requires formal KYC re-verification outside MVP).
+- Server-side/cross-device theme synchronization or custom multi-palette branding themes (only client-side `Light` and `Dark` modes are supported).
 
 ---
 
@@ -35,6 +36,7 @@ The MVP enables individual banking customers to register, authenticate, open `ch
 - **Frozen Account:** An account placed into `frozen` status by an administrator; all balance-mutating operations (deposits, withdrawals, incoming/outgoing transfers) are blocked while read access remains permitted.
 - **Date of Birth (DOB):** A customer's calendar birth date represented as an ISO 8601 calendar date (`YYYY-MM-DD`, without time-of-day or timezone offset), collected during self-service registration for identity verification and banking age eligibility (minimum 18 years old). Treated as Personally Identifiable Information (PII).
 - **Audit Log Entry:** An append-only, immutable record capturing who performed or attempted a sensitive action, what target entity was affected, the outcome (`success` or `failure`), timestamp, and contextual metadata.
+- **Appearance Theme:** A client-side visual presentation mode (`Light` or `Dark`) selected by the user or detected from the browser/operating system preference, persisted locally per browser/device without affecting banking invariants or server-side account state.
 
 ---
 
@@ -65,6 +67,7 @@ The MVP enables individual banking customers to register, authenticate, open `ch
 | **04. Transfers** | [04-transfers.md](./04-transfers.md) | `US-04.1` Internal Account-to-Account Transfer<br>`US-04.2` Idempotent Transfer Execution<br>`US-04.3` Concurrent Transfer & Double-Spend Protection |
 | **05. Transactions & Audit** | [05-transactions-and-audit.md](./05-transactions-and-audit.md) | `US-05.1` View Paginated Account Transaction History<br>`US-05.2` Filter Transactions by Type and Date Range<br>`US-05.3` Immutable Audit Log Recording |
 | **06. Admin Controls** | [06-admin-controls.md](./06-admin-controls.md) | `US-06.1` Admin Customer & Account Overview<br>`US-06.2` Admin Freeze Account<br>`US-06.3` Admin Unfreeze Account<br>`US-06.4` Admin Audit Log Inspection |
+| **07. UI Appearance & Theming** | [07-ui-appearance-and-theming.md](./07-ui-appearance-and-theming.md) | `US-07.1` Dark and Light Theme Support |
 
 ---
 
@@ -90,3 +93,6 @@ Implementation and verification should proceed incrementally in the following de
 6. **Phase 6 — Administration & Oversight (`06-admin-controls`):**
    - `US-06.1` → `US-06.2` → `US-06.3` → `US-06.4`
    - Enables admins to view all accounts, freeze/unfreeze accounts, and inspect audit logs.
+7. **Phase 7 — UI Appearance & Theming (`07-ui-appearance-and-theming`):**
+   - `US-07.1`
+   - Adds client-side Light and Dark theme detection, toggling, browser persistence, keyboard accessibility, and consistent readability across all unauthenticated and authenticated banking views.

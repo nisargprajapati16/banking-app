@@ -6,11 +6,11 @@ This directory defines the complete, implementation-ready technical architecture
 
 | Document | Scope |
 | :--- | :--- |
-| [README.md](./README.md) | High-level system architecture, component diagram, Architecture Decision Records (ADRs), and end-to-end story traceability matrix (`US-01.1` – `US-06.4`). |
+| [README.md](./README.md) | High-level system architecture, component diagram, Architecture Decision Records (ADRs), and end-to-end story traceability matrix (`US-01.1` – `US-07.1`). |
 | [01-database-schema.md](./01-database-schema.md) | SQLite WAL configuration, full DDL (`CREATE TABLE`, `CHECK`, `FOREIGN KEY`, `UNIQUE`), idempotent schema migrations, integer-cent monetary columns, append-only immutability triggers, indexes, and admin bootstrap strategy. |
 | [02-api-contracts.md](./02-api-contracts.md) | RESTful `/api/v1` endpoint specifications, authentication & `Idempotency-Key` headers, exact decimal string payloads, DOB validation rules, pagination/filter contracts, standard error envelope, and HTTP status codes. |
 | [03-security-and-concurrency.md](./03-security-and-concurrency.md) | Password hashing, PII isolation (`date_of_birth`), JWT + session revocation lifecycle, RBAC & ownership guards, SQLite `BEGIN IMMEDIATE` serialization, deadlock-free transfers, idempotency race safety, and failure-safe audit logging. |
-| [04-project-structure-and-frontend.md](./04-project-structure-and-frontend.md) | `backend/` and `frontend/` directory layouts, backend layered architecture, React + TypeScript + Tailwind CSS routing/component architecture, and local dev/test configuration. |
+| [04-project-structure-and-frontend.md](./04-project-structure-and-frontend.md) | `backend/` and `frontend/` directory layouts, backend layered architecture, React + TypeScript + Tailwind CSS routing/component/theming architecture, and local dev/test configuration. |
 
 ---
 
@@ -69,9 +69,17 @@ flowchart LR
 - **Decision:** Store customer Date of Birth on `users.date_of_birth` as `TEXT NULL` in strict ISO-8601 calendar date format (`YYYY-MM-DD`, no time or timezone component), enforced as mandatory and validated (18+ UTC age eligibility, non-future, `>= 1900-01-01` and `<= 120` years) on `POST /api/v1/auth/register`. Apply an idempotent startup schema migration (`PRAGMA table_info(users)` + `ALTER TABLE users ADD COLUMN date_of_birth TEXT NULL ...`) inside `DatabaseManager.init_db()`.
 - **Rationale:** Storing a timezone-free calendar date prevents off-by-one-day timezone shifts; keeping the column nullable preserves zero-downtime backward compatibility for existing persisted SQLite volumes and out-of-band seeded `admin` users (`US-01.3 AC-2`); excluding `date_of_birth` from JWT claims, `audit_logs.metadata_json`, and cross-customer/bulk-admin responses enforces PII isolation (`US-01.3 AC-5`, `US-05.3 AC-3`).
 
+### ADR-008: Client-Side Class-Based Dark/Light Theme Architecture (`darkMode: 'class'`) with Anti-FOUC Boot Script
+- **Decision:** Implement Light and Dark theme support (`US-07.1`) strictly on the client side using Tailwind CSS class-based dark mode (`darkMode: 'class'` in `frontend/tailwind.config.js`), an inline pre-paint boot script in `frontend/index.html`, a resilient pure utility module (`frontend/src/utils/theme.ts`), a top-level `ThemeProvider` (`frontend/src/context/ThemeContext.tsx`) wrapping `AuthProvider`, and a shared accessible `ThemeToggle` component (`frontend/src/components/ThemeToggle.tsx`) mounted across all unauthenticated and authenticated views. Persist only `'light' | 'dark'` under the isolated `localStorage` key `banking_theme`, decoupled from authentication token storage (`banking_access_token`).
+- **Rationale:**
+  - Satisfies the BA domain boundary that appearance theme is a per-browser/device visual preference requiring **zero backend database schema, API, or security changes** (`01-database-schema.md`, `02-api-contracts.md`, and `03-security-and-concurrency.md` remain completely unaffected).
+  - Running a tiny, XSS-free inline script in `<head>` toggles `<html class="dark">`, `data-theme`, and `color-scheme` synchronously before first paint, preventing Flash of Unstyled Content (FOUC) on reload (`AC-3`, `AC-4`, `AC-6`).
+  - Wrapping `localStorage` and `matchMedia` reads/writes in isolated `try/catch` guards with strict `'light' | 'dark'` validation satisfies corrupted-value recovery (`AC-9`) and restricted-storage graceful degradation (`AC-10`).
+  - Mounting `ThemeProvider` above `AuthProvider` and keeping `banking_theme` separate from `banking_access_token` guarantees login, logout, `401` forced sign-out, and Customer ↔ Admin session switches never corrupt theme state or leak protected access (`AC-11`).
+
 ---
 
-## 4. End-to-End Traceability Matrix (`US-01.1` – `US-06.4`)
+## 4. End-to-End Traceability Matrix (`US-01.1` – `US-07.1`)
 
 | Story ID | Story Name | Primary DB Tables | API Endpoint(s) | Frontend Route / View |
 | :--- | :--- | :--- | :--- | :--- |
@@ -94,3 +102,4 @@ flowchart LR
 | **US-06.2** | Admin Freeze Account | `accounts`, `audit_logs` | `POST /api/v1/admin/accounts/{account_id}/freeze` | `/admin` (`FreezeAccountModal`) |
 | **US-06.3** | Admin Unfreeze Account | `accounts`, `audit_logs` | `POST /api/v1/admin/accounts/{account_id}/unfreeze` | `/admin` (`UnfreezeAccountModal`) |
 | **US-06.4** | Admin Audit Log Inspection | `audit_logs` | `GET /api/v1/admin/audit-logs` | `/admin/audit-logs` (`AdminAuditLogsPage`) |
+| **US-07.1** | Dark and Light Theme Support | None (client-side `localStorage['banking_theme']`) | None (zero backend API changes) | All routes (`/login`, `/register`, `/dashboard`, `/accounts/:accountId`, `/transfers`, `/admin`, `/admin/audit-logs`) via `ThemeProvider` + `ThemeToggle` + `dark:` Tailwind classes |

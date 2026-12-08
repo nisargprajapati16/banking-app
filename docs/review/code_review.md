@@ -2,8 +2,63 @@
 
 **Project:** Banking Application MVP (`banking_app_agents`)  
 **Reviewer:** Independent Code & Security Reviewer Agent  
-**Latest Review Scope:** Issue #1 — Sign-Up Date of Birth (`feat/ISSUE-1-signup-dob` vs `main`)  
-**Review Verdict:** **`APPROVED`** (0 `BLOCKING` findings; 2 `WARNING`s, 3 `NIT`s)
+**Latest Review Scope:** Issue #3 — Dark and Light Theme Support (`feat/ISSUE-3-dark-light-theme` vs `main`)  
+**Review Verdict:** **`APPROVED`** (0 `BLOCKING` findings; 1 `WARNING`, 3 `NIT`s)
+
+---
+
+## Issue #3 Review: Dark and Light Theme Support (`feat/ISSUE-3-dark-light-theme`)
+
+- **Branch / Base:** `feat/ISSUE-3-dark-light-theme` relative to `main`
+- **Tracked Task:** `docs/tasks/ISSUE-3-dark-light-theme.md`
+- **Upstream Contracts:** `docs/requirements/07-ui-appearance-and-theming.md` (`US-07.1` `AC-1`–`AC-12`), `docs/architecture/README.md` (`ADR-008`), `docs/architecture/04-project-structure-and-frontend.md` (§3.4)
+- **Issue #3 Verdict:** **`APPROVED`** (0 `BLOCKING` findings; 1 `WARNING`, 3 `NIT`s)
+
+### 1. Diff Scope Audited
+
+Audited strictly the 23 modified files and 5 newly added files relative to `main` (verified zero changes under `backend/`, `docker-compose.yml`, `frontend/src/api/`, `frontend/src/types/`, `frontend/src/utils/format.ts`, `frontend/src/utils/dob.ts`, or `frontend/src/context/AuthContext.tsx`):
+- **Requirements, Architecture & Task Docs:** `docs/requirements/README.md`, `docs/requirements/07-ui-appearance-and-theming.md` *(new)*, `docs/architecture/README.md` (`ADR-008`), `docs/architecture/04-project-structure-and-frontend.md` (§3.4), `docs/tasks/ISSUE-3-dark-light-theme.md` *(new)*
+- **Frontend Config & Theme Core:** `frontend/tailwind.config.js`, `frontend/index.html`, `frontend/src/index.css`, `frontend/src/App.tsx`, `frontend/src/utils/theme.ts` *(new)*, `frontend/src/context/ThemeContext.tsx` *(new)*, `frontend/src/components/ThemeToggle.tsx` *(new)*
+- **Frontend Shared Components & Pages:** `frontend/src/components/Layout.tsx`, `frontend/src/components/ProtectedRoute.tsx`, `frontend/src/components/ErrorBanner.tsx`, `frontend/src/components/StatusBadge.tsx`, `frontend/src/components/Pagination.tsx`, `frontend/src/components/OpenAccountModal.tsx`, `frontend/src/components/FreezeActionModal.tsx`, `frontend/src/components/DepositWithdrawForm.tsx`, `frontend/src/components/TransactionTable.tsx`, `frontend/src/pages/LoginPage.tsx`, `frontend/src/pages/RegisterPage.tsx`, `frontend/src/pages/DashboardPage.tsx`, `frontend/src/pages/AccountDetailPage.tsx`, `frontend/src/pages/TransferPage.tsx`, `frontend/src/pages/AdminAccountsPage.tsx`, `frontend/src/pages/AdminAuditLogsPage.tsx`
+
+*(Static verification: read-only `frontend/node_modules/.bin/tsc --noEmit` passed with 0 errors; custom secret/sink scan and TSX dark-utility completeness audit passed with 0 hits.)*
+
+### 2. Audit Summary by Checklist Area
+
+| Checklist Area | Status | Verification Notes |
+| :--- | :--- | :--- |
+| **Secret-Scanner & Credential Hygiene** | **Pass** | Scanned all 28 modified/added files relative to `main`. Zero `eyJ...` JWT literals, zero private keys/provider tokens, zero fallback secrets, and zero hardcoded credentials. No backend, `.env*`, or container manifests were modified. |
+| **Inline `<script>` Security (`frontend/index.html`)** | **Pass** | Pre-paint boot script (lines 7–35) has zero `innerHTML`/`outerHTML`/`document.write`/`eval` sinks, isolates `window.localStorage.getItem("banking_theme")` and `window.matchMedia("(prefers-color-scheme: dark)")` in separate `try/catch` blocks (`AC-10`), and enforces a strict `"light" \| "dark"` allowlist (`AC-9`) before writing only `classList.toggle("dark", ...)`, `dataset.theme`, and `style.colorScheme`. Matches `theme.ts` resolution logic verbatim. |
+| **Architecture & Requirements Alignment (`US-07.1`, `ADR-008`, §3.4)** | **Pass** | `frontend/tailwind.config.js` enables `darkMode: 'class'`. `frontend/src/index.css` declares `@layer base` `html` / `html.dark` `color-scheme` rules for native date pickers/selects/scrollbars. `ThemeProvider` wraps `AuthProvider` as the outermost provider in `frontend/src/App.tsx`. `ThemeContext.tsx` initializes lazily via `resolveInitialTheme()`, uses `themeRef` for deterministic rapid toggling (`AC-12`), and gates `matchMedia` `"change"` events behind `hasExplicitSelectionRef.current \|\| readStoredTheme() !== null` so explicit user choices are never overridden (`AC-6`, `AC-10`). |
+| **Accessibility & Full-App Dark Coverage (`AC-1`, `AC-2`, `AC-7`, `AC-8`)** | **Pass** | `ThemeToggle.tsx` uses a native `<button type="button">` with `data-testid="theme-toggle"`, `aria-pressed={isDark}`, dynamic `aria-label`/`title` (`"Switch to light mode"` / `"Switch to dark mode"`), decorative `<svg aria-hidden="true">`, visible text (`"Light"` / `"Dark"`), and high-contrast `focus-visible` ring in both modes. Mounted on `/login` and `/register` via dedicated top `<header>` flex bar and on all authenticated customer/admin routes via `Layout.tsx`. Automated scan confirmed every light-mode surface, text, border, table, modal, banner, badge, and input across all 21 `.tsx` files has paired `dark:` classes. |
+| **Session Isolation & Banking Invariant Safety (`AC-11`)** | **Pass** | `THEME_STORAGE_KEY = "banking_theme"` is isolated from `TOKEN_STORAGE_KEY = "banking_access_token"` in `frontend/src/api/client.ts`; `clearStoredToken()` removes only `banking_access_token` (never `localStorage.clear()`). All component/page diffs are strictly presentational/styling + `<ThemeToggle />` placement (plus `aria-label="Close modal"` on modal close buttons); zero changes to API calls, monetary formatting, `Idempotency-Key` lifecycle, frozen-account guards, DOB validation, PII isolation (`Layout.tsx` still excludes DOB), or RBAC routes. |
+
+### 3. Issue #3 Findings
+
+#### `BLOCKING` Findings
+*None.*
+
+#### `WARNING` Findings
+
+##### W-ISSUE3-1: No Automated Frontend Unit Tests for `frontend/src/utils/theme.ts` and `ThemeContext.tsx`
+- **Location:** `frontend/src/utils/theme.ts`, `frontend/src/context/ThemeContext.tsx`, `frontend/package.json`
+- **Observation:** `theme.ts` implements pure, deterministic theme validation and storage/media-query resilience (`isValidTheme`, `readStoredTheme`, `writeStoredTheme`, `getSystemPreferredTheme`, `resolveInitialTheme`, `applyThemeToDocument` covering `AC-4`, `AC-5`, `AC-6`, `AC-9`, `AC-10`), and `ThemeContext.tsx` implements synchronous ref-backed rapid toggle state (`AC-12`) and OS change-listener gating, but no automated frontend unit test suite currently exercises these modules (`frontend/package.json` has no Vitest/Jest test runner, consistent with `W-ISSUE1-1` and baseline `W-5`).
+- **Recommendation:** Add lightweight unit tests for `frontend/src/utils/theme.ts` and `ThemeProvider` (e.g., via Vitest) in a follow-up, and ensure Stage 5 QA Playwright E2E tests exercise `AC-1`–`AC-12` directly in a real browser (including corrupted `localStorage` values, throwing storage mocks, OS `prefers-color-scheme` emulation, keyboard `Enter`/`Space` toggling, rapid odd/even toggles, and Customer ↔ Admin session switches).
+
+#### `NIT` Findings
+
+1. **Per-Render `readStoredTheme()` Evaluation in `useRef` Initializer (`frontend/src/context/ThemeContext.tsx`, line 31):**  
+   `const hasExplicitSelectionRef = useRef<boolean>(readStoredTheme() !== null);` invokes `readStoredTheme()` (reading `window.localStorage`) on every render of `ThemeProvider`, even though React discards the initial value after mount. Storing a sentinel `null` ref or initializing inside a one-time initializer avoids redundant `localStorage.getItem` calls on re-renders.
+2. **Optional Chaining on `mediaQuery.addEventListener` (`frontend/src/context/ThemeContext.tsx`, lines 44 & 59):**  
+   While `window.matchMedia(...)` is guarded by `try/catch`, line 59 accesses `mediaQuery.addEventListener` without checking that `mediaQuery` is truthy. Using `if (mediaQuery && typeof mediaQuery.addEventListener === "function")` adds extra resilience against minimal/mocked environments where `matchMedia` may return `undefined`.
+3. **Future Strict-CSP Hash Note for Inline Anti-FOUC Script (`frontend/index.html`, lines 7–35):**  
+   The inline pre-paint script is completely XSS-safe and adheres to `ADR-008` / §3.4.3. If a strict `Content-Security-Policy` header without `'unsafe-inline'` is later introduced in `frontend/nginx.conf` (see baseline `W-2`), include the script's SHA-256 digest in `script-src` (or serve it as a tiny synchronous static script) so CSP does not block pre-paint theme initialization.
+
+### 4. Issue #3 Verdict
+
+**Verdict: `APPROVED`**
+
+Zero `BLOCKING` findings were identified for Issue #3 (`feat/ISSUE-3-dark-light-theme`). Secret hygiene, inline pre-paint script safety, `US-07.1` (`AC-1`–`AC-12`) & `ADR-008` compliance, keyboard accessibility, full-app dark mode styling, and strict isolation from authentication tokens and core banking invariants are all verified. The branch is approved to proceed to Stage 5 (QA Agent verification).
 
 ---
 

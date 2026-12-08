@@ -70,18 +70,19 @@ banking_app_agents/
     ├── package.json
     ├── tsconfig.json
     ├── vite.config.ts                 # Dev proxy /api -> http://localhost:8000
-    ├── tailwind.config.js
+    ├── tailwind.config.js             # Enables darkMode: 'class' for Light/Dark theming
     ├── postcss.config.js
-    ├── index.html
+    ├── index.html                     # Inline anti-FOUC theme boot script + dark-aware <body>
     └── src/
         ├── main.tsx
-        ├── App.tsx                    # React Router routes + AuthProvider
-        ├── index.css                  # Tailwind directives
+        ├── App.tsx                    # ThemeProvider -> AuthProvider -> React Router routes
+        ├── index.css                  # Tailwind directives + html/html.dark color-scheme base
         ├── types/
         │   └── api.ts                 # TypeScript interfaces matching 02-api-contracts.md
         ├── utils/
         │   ├── format.ts              # Currency & UTC date/time formatting helpers
-        │   └── dob.ts                 # UTC DOB bounds & client-side validation matching backend rules
+        │   ├── dob.ts                 # UTC DOB bounds & client-side validation matching backend rules
+        │   └── theme.ts               # Safe theme storage, OS preference detection & DOM sync
         ├── api/
         │   ├── client.ts              # Typed fetch wrapper, Bearer token, standard error parser
         │   ├── auth.ts
@@ -89,20 +90,22 @@ banking_app_agents/
         │   ├── transfers.ts
         │   └── admin.ts
         ├── context/
-        │   └── AuthContext.tsx        # User session state, login, logout, bootstrap via /auth/me
+        │   ├── AuthContext.tsx        # User session state, login, logout, bootstrap via /auth/me
+        │   └── ThemeContext.tsx       # App-wide Light/Dark theme state & deterministic toggle
         ├── components/
-        │   ├── Layout.tsx             # Clean top navbar, role-aware links, logout button
+        │   ├── Layout.tsx             # Clean top navbar, ThemeToggle, role-aware links, logout button
+        │   ├── ThemeToggle.tsx        # Accessible Light/Dark mode button (data-testid="theme-toggle")
         │   ├── ProtectedRoute.tsx     # Redirects unauthenticated to /login; enforces role
-        │   ├── StatusBadge.tsx        # active (green) / frozen (amber/red) badge
-        │   ├── ErrorBanner.tsx        # Displays API error.message + field details
+        │   ├── StatusBadge.tsx        # active (emerald) / frozen (rose) badge (light & dark)
+        │   ├── ErrorBanner.tsx        # Displays API error.message + field details (light & dark)
         │   ├── Pagination.tsx         # Page controls + total_count / total_pages
         │   ├── OpenAccountModal.tsx   # Create checking/savings account form
         │   ├── DepositWithdrawForm.tsx
         │   ├── TransactionTable.tsx
         │   └── FreezeActionModal.tsx  # Admin freeze/unfreeze reason modal
         └── pages/
-            ├── LoginPage.tsx          # /login (US-01.2)
-            ├── RegisterPage.tsx       # /register (US-01.1)
+            ├── LoginPage.tsx          # /login (US-01.2, includes ThemeToggle)
+            ├── RegisterPage.tsx       # /register (US-01.1, includes ThemeToggle)
             ├── DashboardPage.tsx      # /dashboard (US-02.1, US-02.2)
             ├── AccountDetailPage.tsx  # /accounts/:accountId (US-02.3, US-03.*, US-05.1, US-05.2)
             ├── TransferPage.tsx       # /transfers (US-04.1, US-04.2)
@@ -155,8 +158,8 @@ banking_app_agents/
    - Display backend-returned `"balance"`, `"amount"`, and `"balance_after"` strings directly (prefixed with `$`, e.g., `$150.25`) without converting through JS `Number` for arithmetic.
 3. **Token Lifecycle:**
    - Store `access_token` in `localStorage` (or `sessionStorage`), hydrate `AuthContext` via `GET /api/v1/auth/me` on mount, call `POST /api/v1/auth/logout` on logout click before clearing local token state, and automatically clear + redirect to `/login` on `401` responses.
-4. **Clean Default Tailwind Design:**
-   - Neutral slate/gray background (`bg-slate-50`), crisp white cards (`bg-white border border-slate-200 rounded-lg shadow-sm`), clear tabular numeric alignment (`tabular-nums`) for balances and ledger columns, and accessible status badges (`active` emerald, `frozen` rose/amber).
+4. **Clean Default Tailwind Design (Light & Dark Modes):**
+   - Neutral slate canvas (`bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100`), crisp cards (`bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-lg shadow-sm`), clear tabular numeric alignment (`tabular-nums`) for balances and ledger columns, and accessible high-contrast status badges (`active` emerald, `frozen` rose) across both themes (detailed in Section 3.4).
 
 ### 3.3 Sign-Up Date of Birth (`RegisterPage`), Types & Profile Display (`US-01.1`, `US-01.3`)
 1. **TypeScript Contracts (`frontend/src/types/api.ts`):**
@@ -204,6 +207,212 @@ banking_app_agents/
    - `Layout.tsx`: Keep the global header minimal (`full_name`, `email`, `role`, `Logout`) — do **not** display `date_of_birth` in the persistent top navbar.
    - `DashboardPage.tsx`: Render a compact, read-only customer profile summary card/row sourced from `useAuth().user` displaying Full Name, Email, and Date of Birth (`user.date_of_birth ?? "Not provided"`), clearly reflecting the authenticated user's persisted DOB (`US-01.3 AC-1`) while gracefully rendering legacy/migrated accounts with `date_of_birth: null` (`US-01.3 AC-2`).
    - No customer view ever displays another customer's DOB (`US-01.3 AC-5`), and no edit-DOB control is exposed in MVP.
+
+### 3.4 Dark & Light Theme Architecture (`US-07.1`)
+
+#### 3.4.1 Backend Impact Assessment (Zero Backend Changes)
+- **No backend changes are required.** Appearance theming is strictly a client-side browser/device presentation preference:
+  - [01-database-schema.md](./01-database-schema.md): Unchanged (no theme column added to `users` or any table).
+  - [02-api-contracts.md](./02-api-contracts.md): Unchanged (no new endpoints or request/response fields).
+  - [03-security-and-concurrency.md](./03-security-and-concurrency.md): Unchanged (JWT/session revocation, RBAC, ownership checks, PII isolation, `BEGIN IMMEDIATE` serialization, idempotency, and audit logging remain untouched).
+
+#### 3.4.2 Tailwind Configuration & Base Styles
+1. **`frontend/tailwind.config.js`:**
+   - Enable class-based dark mode explicitly:
+     ```js
+     /** @type {import('tailwindcss').Config} */
+     export default {
+       darkMode: 'class',
+       content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+       theme: {
+         extend: {},
+       },
+       plugins: [],
+     };
+     ```
+2. **`frontend/src/index.css`:**
+   - Declare native `color-scheme` rules inside `@layer base` so browser-rendered widgets—`<input type="date">` calendars (`RegisterPage`, `AccountDetailPage`, `AdminAuditLogsPage`), `<select>` popups, and scrollbars—automatically match the active theme:
+     ```css
+     @tailwind base;
+     @tailwind components;
+     @tailwind utilities;
+
+     @layer base {
+       html {
+         color-scheme: light;
+       }
+
+       html.dark {
+         color-scheme: dark;
+       }
+     }
+     ```
+
+#### 3.4.3 Anti-FOUC Pre-Paint Initialization (`frontend/index.html`)
+- Place a self-contained, synchronous inline `<script>` inside `<head>` **before** stylesheets/body paint so Dark Mode renders immediately on reload or OS-dark first load without Flash of Unstyled Content (`AC-3`, `AC-4`, `AC-6`).
+- Security & resilience rules:
+  - Zero user-supplied HTML, zero `innerHTML`, zero `eval`.
+  - Isolate `localStorage.getItem('banking_theme')` and `window.matchMedia('(prefers-color-scheme: dark)')` in **separate** `try/catch` blocks so a `SecurityError` from blocked `localStorage` (`AC-10`) still allows OS preference detection to work cleanly, and any unsupported stored value (e.g., `"sepia"`, `""`, malformed text) is ignored (`AC-9`).
+  - Update `<body>` default classes to include dark mode tokens:
+    ```html
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Apex Bank — Digital Banking Portal</title>
+        <script>
+          (function () {
+            var stored = null;
+            try {
+              stored = window.localStorage.getItem("banking_theme");
+            } catch (e) {
+              stored = null;
+            }
+            var prefersDark = false;
+            try {
+              prefersDark = Boolean(
+                window.matchMedia &&
+                  window.matchMedia("(prefers-color-scheme: dark)").matches
+              );
+            } catch (e) {
+              prefersDark = false;
+            }
+            var theme =
+              stored === "light" || stored === "dark"
+                ? stored
+                : prefersDark
+                  ? "dark"
+                  : "light";
+            var root = document.documentElement;
+            root.classList.toggle("dark", theme === "dark");
+            root.dataset.theme = theme;
+            root.style.colorScheme = theme;
+          })();
+        </script>
+      </head>
+      <body class="bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+        <div id="root"></div>
+        <script type="module" src="/src/main.tsx"></script>
+      </body>
+    </html>
+    ```
+
+#### 3.4.4 Theme Utility Module (`frontend/src/utils/theme.ts`)
+Pure, unit-testable helper module implementing exact resolution precedence and safe browser API access:
+- **Types & Constants:**
+  - `export type Theme = "light" | "dark";`
+  - `export const THEME_STORAGE_KEY = "banking_theme";`
+- **Functions:**
+  1. `isValidTheme(value: unknown): value is Theme` — returns `value === "light" || value === "dark"`. Rejects `""`, `"sepia"`, `"DARK"`, `"system"`, malformed JSON, `null`, and `undefined` (`AC-9`).
+  2. `readStoredTheme(): Theme | null` — wraps `window.localStorage.getItem(THEME_STORAGE_KEY)` in `try/catch`; returns the string only if `isValidTheme(raw)`, else `null` (`AC-9`, `AC-10`).
+  3. `writeStoredTheme(theme: Theme): void` — wraps `window.localStorage.setItem(THEME_STORAGE_KEY, theme)` in `try/catch`; silently absorbs `SecurityError`, `QuotaExceededError`, or unavailable storage without throwing (`AC-10`).
+  4. `getSystemPreferredTheme(): Theme` — wraps `Boolean(window.matchMedia?.("(prefers-color-scheme: dark)")?.matches)` in `try/catch`; returns `"dark"` if `true`, else `"light"` (`AC-4`, `AC-5`).
+  5. `resolveInitialTheme(): Theme` — enforces strict BA precedence: `return readStoredTheme() ?? getSystemPreferredTheme();` (valid saved preference > OS preference > `"light"` default; satisfies `AC-4`, `AC-5`, `AC-6`, `AC-9`).
+  6. `applyThemeToDocument(theme: Theme): void` — guards `typeof document !== "undefined"`, then synchronously updates:
+     - `document.documentElement.classList.toggle("dark", theme === "dark");`
+     - `document.documentElement.dataset.theme = theme;`
+     - `document.documentElement.style.colorScheme = theme;`
+
+#### 3.4.5 Theme Context, Deterministic Toggle & Session Isolation (`frontend/src/context/ThemeContext.tsx`, `frontend/src/App.tsx`)
+1. **Context Contract (`ThemeContext.tsx`):**
+   ```ts
+   export interface ThemeContextValue {
+     theme: Theme;
+     setTheme: (next: Theme) => void;
+     toggleTheme: () => void;
+   }
+   ```
+   - Initialize React state lazily via `useState<Theme>(() => resolveInitialTheme())`.
+   - Maintain a synchronous ref (`const themeRef = useRef<Theme>(theme); themeRef.current = theme;`) so rapid consecutive `toggleTheme()` invocations (even within the same event loop tick or React 18 batch) read the latest committed/pending theme rather than a stale render closure, keeping visual DOM classes, `localStorage['banking_theme']`, React state, and button `aria-label`/`aria-pressed` deterministically synchronized for both odd and even toggle counts (`AC-12`):
+     - `setTheme(next)`: updates `themeRef.current = next`, calls `applyThemeToDocument(next)`, calls `writeStoredTheme(next)`, and calls `setThemeState(next)`.
+     - `toggleTheme()`: computes `const next: Theme = themeRef.current === "dark" ? "light" : "dark";` and delegates to `setTheme(next)`.
+   - Run `useEffect(() => { applyThemeToDocument(theme); }, [theme]);` to guarantee initial mount parity.
+   - **OS Override Rule (`AC-6`):** Do **not** override an explicitly saved user preference on OS theme change events; if a `matchMedia` `"change"` listener is registered at all, it must early-return whenever `readStoredTheme() !== null`.
+   - Export `useTheme(): ThemeContextValue` throwing a descriptive error if called outside `ThemeProvider`.
+2. **Provider Nesting & Session Isolation (`App.tsx` & `api/client.ts`):**
+   - Wrap `<ThemeProvider>` as the **outermost** provider in `frontend/src/App.tsx`:
+     ```tsx
+     <ThemeProvider>
+       <AuthProvider>
+         <BrowserRouter>
+           <Routes>...</Routes>
+         </BrowserRouter>
+       </AuthProvider>
+     </ThemeProvider>
+     ```
+   - `frontend/src/api/client.ts` stores auth tokens under `banking_access_token` and removes only that key via `localStorage.removeItem(TOKEN_STORAGE_KEY)` in `clearStoredToken()` (never `localStorage.clear()`). Consequently, login, logout, `401` forced logout, and switching between Customer and Admin accounts never reset, corrupt, or clear `banking_theme`, and theme state never exposes or retains protected auth credentials (`AC-11`).
+
+#### 3.4.6 Accessible Theme Toggle Control (`frontend/src/components/ThemeToggle.tsx`) & Placement
+1. **Component Contract (`ThemeToggle.tsx`):**
+   - Props: `{ className?: string }` (optional layout spacing override).
+   - Native `<button type="button">` element (guarantees built-in `Tab` focusability and `Enter`/`Space` keyboard activation per `AC-7`).
+   - Required attributes:
+     - `data-testid="theme-toggle"` (stable QA/E2E hook)
+     - `aria-pressed={theme === "dark"}`
+     - `aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}`
+     - `title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}`
+   - Visual content: Crisp inline SVG icon (`aria-hidden="true"`, Sun icon in Dark mode / Moon icon in Light mode) paired with a short visible text label (`"Light"` when Dark is active, `"Dark"` when Light is active) so sighted and assistive-technology users immediately understand the action.
+   - Styling: High-contrast border/surface and explicit keyboard focus ring in both modes:
+     - `inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-slate-100 dark:focus-visible:ring-offset-slate-900`
+2. **Universal Placement (`AC-1`, `AC-2`):**
+   - **Authenticated Views (`Layout.tsx`):** Render `<ThemeToggle />` in the right-side header action group (visible for both `customer` and `admin` roles across `/dashboard`, `/accounts/:accountId`, `/transfers`, `/admin`, and `/admin/audit-logs`), positioned alongside user info, role pill, and the `Logout` button so it remains accessible on both mobile and desktop viewports.
+   - **Unauthenticated Views (`LoginPage.tsx` & `RegisterPage.tsx`):** Wrap each auth page in a `flex min-h-screen flex-col bg-slate-50 dark:bg-slate-950` container with a dedicated top bar `<header className="flex justify-end px-4 pt-4 sm:px-6"><ThemeToggle /></header>` above the centered `<div className="flex flex-1 items-center justify-center px-4 py-8">` auth card. Using a top flex bar guarantees the toggle never overlaps the card on short or narrow viewports.
+
+#### 3.4.7 Full-App Dark Mode Styling Token Map & File-by-File Checklist (`AC-8`)
+Apply coherent `dark:` Tailwind utility classes consistently across the entire SPA using this standardized Slate palette (ensuring WCAG AA legibility for text, balances, badges, inputs, and dialogs in both modes):
+
+| UI Surface / Element | Light Mode Classes | Dark Mode Classes |
+| :--- | :--- | :--- |
+| **Page Canvas / Root** | `bg-slate-50 text-slate-900` | `dark:bg-slate-950 dark:text-slate-100` |
+| **Top Navbar / Cards / Modals** | `border-slate-200 bg-white` | `dark:border-slate-800 dark:bg-slate-900` |
+| **Modal Backdrop** | `bg-slate-900/50` | `dark:bg-black/70` |
+| **Inset Panels / Code / `<pre>` / Segmented Track** | `bg-slate-50` or `bg-slate-100` | `dark:bg-slate-800/60` or `dark:bg-slate-800` |
+| **Borders & Dividers** | `border-slate-200` / `divide-slate-200` | `dark:border-slate-800` / `dark:divide-slate-800` |
+| **Primary Headings / Balances** | `text-slate-900` | `dark:text-slate-100` |
+| **Secondary Text / Labels** | `text-slate-700` / `text-slate-600` | `dark:text-slate-300` / `dark:text-slate-400` |
+| **Muted / Helper / Timestamps** | `text-slate-500` / `text-slate-400` | `dark:text-slate-400` / `dark:text-slate-500` |
+| **Inputs / Selects / Textareas** | `border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:ring-slate-900` | `dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-300 dark:focus:ring-slate-300` |
+| **Disabled Inputs** | `disabled:bg-slate-100 disabled:text-slate-500` | `dark:disabled:bg-slate-800 dark:disabled:text-slate-500` |
+| **Primary Buttons / Active Nav / Brand Mark** | `bg-slate-900 text-white hover:bg-slate-800` | `dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white` |
+| **Secondary / Outline Buttons** | `border-slate-300 bg-white text-slate-700 hover:bg-slate-50` | `dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700` |
+| **Table Header / Row Hover** | `bg-slate-50 text-slate-500` / `hover:bg-slate-50/70` | `dark:bg-slate-800/70 dark:text-slate-400` / `dark:hover:bg-slate-800/50` |
+| **Active / Success / Deposit Badge** | `border-emerald-200 bg-emerald-50 text-emerald-700` | `dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300` |
+| **Frozen / Failure / Withdrawal Badge** | `border-rose-200 bg-rose-50 text-rose-700` | `dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300` |
+| **Transfer In / Transfer Out Badges** | `sky-50/700` / `amber-50/800` | `dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300` / `dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300` |
+| **Credit Amount (`+`)** | `text-emerald-700` | `dark:text-emerald-400` |
+| **ErrorBanner / Field Error** | `border-rose-200 bg-rose-50 text-rose-900` / `text-rose-600` | `dark:border-rose-800/80 dark:bg-rose-950/50 dark:text-rose-200` / `dark:text-rose-400` |
+| **Success Banner / Receipt** | `border-emerald-200 bg-emerald-50 text-emerald-900` | `dark:border-emerald-800/80 dark:bg-emerald-950/50 dark:text-emerald-200` |
+| **Warning / Frozen / Safe Retry Banner** | `border-amber-200 bg-amber-50 text-amber-900` | `dark:border-amber-800/80 dark:bg-amber-950/50 dark:text-amber-200` |
+
+**Complete Frontend File Update Checklist (Every Existing Component & Page):**
+- **Config & Shell:**
+  - `frontend/tailwind.config.js` — add `darkMode: 'class'`.
+  - `frontend/index.html` — add anti-FOUC `<script>` in `<head>` and dark `<body>` classes.
+  - `frontend/src/index.css` — add `@layer base` `color-scheme` rules.
+  - `frontend/src/App.tsx` — wrap `AuthProvider` with `ThemeProvider`; style `FallbackRedirect` loading screen (`dark:bg-slate-950 dark:text-slate-400`).
+- **New Theme Modules:**
+  - `frontend/src/utils/theme.ts` — pure theme validation, safe storage, OS detection, DOM sync.
+  - `frontend/src/context/ThemeContext.tsx` — `ThemeProvider` & `useTheme`.
+  - `frontend/src/components/ThemeToggle.tsx` — accessible toggle button (`data-testid="theme-toggle"`).
+- **Shared Components:**
+  - `frontend/src/components/Layout.tsx` — mount `<ThemeToggle />` in navbar; apply dark styles to header, brand mark, nav links, user info, customer/admin role pills, and logout button.
+  - `frontend/src/components/ProtectedRoute.tsx` — dark styles for `"Verifying session..."` full-screen loading view.
+  - `frontend/src/components/ErrorBanner.tsx` — dark rose surface, heading, error code pill, detail list, and dismiss button.
+  - `frontend/src/components/StatusBadge.tsx` — dark emerald (`active`) and dark rose (`frozen`) pill + indicator dot colors.
+  - `frontend/src/components/Pagination.tsx` — dark border, summary counters, and Previous/Next buttons.
+  - `frontend/src/components/OpenAccountModal.tsx` — dark backdrop, dialog card, close button, select/input controls, helper text, and footer actions.
+  - `frontend/src/components/FreezeActionModal.tsx` — dark backdrop, dialog card, account summary inset box, reason textarea, and Confirm Freeze/Unfreeze actions.
+  - `frontend/src/components/DepositWithdrawForm.tsx` — dark card, segmented Deposit/Withdraw toggle, frozen account amber warning banner, emerald success banner, `$` prefix & disabled inputs, and submit button.
+  - `frontend/src/components/TransactionTable.tsx` — dark empty state, table header/body/dividers/row hover, all 4 transaction type badges (`deposit`, `withdrawal`, `transfer_in`, `transfer_out`), counterparty monospace text, credit (`dark:text-emerald-400`) & debit/balance columns.
+- **Pages (Unauthenticated & Authenticated):**
+  - `frontend/src/pages/LoginPage.tsx` — top-right `<ThemeToggle />`, dark canvas, brand mark, registration success banner, card, inputs, primary submit button, and register link.
+  - `frontend/src/pages/RegisterPage.tsx` — top-right `<ThemeToggle />`, dark canvas, brand mark, card, inputs (including `<input type="date">` DOB field with dark validation error/helper text), submit button, and sign-in link.
+  - `frontend/src/pages/DashboardPage.tsx` — dark headings, Profile Details card (including DOB), loading skeleton cards, empty-state dashed card, account cards, monetary balances, and action buttons/links.
+  - `frontend/src/pages/AccountDetailPage.tsx` — dark navigation links, loading skeleton, account summary card, account-type chip, balance display, filter form (`<select>` + `<input type="date">` controls + buttons), and transaction card wrapper.
+  - `frontend/src/pages/TransferPage.tsx` — dark headings, Transfer Completed emerald receipt card (including `Idempotent Replay` pill), Safe Retry amber banner, loading skeleton, empty-state card, form inputs/selects, destination mode toggle buttons, frozen warning text, and active Idempotency-Key inset box.
+  - `frontend/src/pages/AdminAccountsPage.tsx` — dark headings, filter bar, loading/empty states, accounts table, monospace account numbers, balances, and Freeze/Unfreeze action buttons.
+  - `frontend/src/pages/AdminAuditLogsPage.tsx` — dark headings, multi-filter bar (selects, UUID inputs, `<input type="date">` fields), loading/empty states, audit log table, `success`/`failure` outcome pills, actor/target cells, and monospace `<pre>` JSON metadata blocks.
 
 ---
 

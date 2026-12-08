@@ -177,17 +177,17 @@ export function TransferPage() {
       <div className="mx-auto max-w-2xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               Internal Money Transfer
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               Move funds atomically between your accounts or to another Apex
               Bank account.
             </p>
           </div>
           <Link
             to="/dashboard"
-            className="text-sm font-medium text-slate-600 hover:text-slate-900"
+            className="text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
           >
             ← Back to Dashboard
           </Link>
@@ -196,53 +196,67 @@ export function TransferPage() {
         <ErrorBanner error={loadError} onDismiss={() => setLoadError(null)} />
 
         {receipt && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950 shadow-sm">
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950 shadow-sm dark:border-emerald-800/80 dark:bg-emerald-950/50 dark:text-emerald-100">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-emerald-900">
+              <h2 className="text-base font-semibold text-emerald-900 dark:text-emerald-200">
                 Transfer Completed
               </h2>
               {receipt.idempotent_replay && (
-                <span className="rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                <span className="rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:border-emerald-700 dark:bg-emerald-900/70 dark:text-emerald-200">
                   Idempotent Replay
                 </span>
               )}
             </div>
             <dl className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
               <div>
-                <dt className="text-emerald-700">Transfer ID</dt>
+                <dt className="text-emerald-700 dark:text-emerald-300">
+                  Transfer ID
+                </dt>
                 <dd className="font-mono font-medium">{receipt.transfer.id}</dd>
               </div>
               <div>
-                <dt className="text-emerald-700">Amount</dt>
+                <dt className="text-emerald-700 dark:text-emerald-300">
+                  Amount
+                </dt>
                 <dd className="font-semibold tabular-nums">
                   {formatUsd(receipt.transfer.amount)}{" "}
                   {receipt.transfer.currency}
                 </dd>
               </div>
               <div>
-                <dt className="text-emerald-700">From Account</dt>
+                <dt className="text-emerald-700 dark:text-emerald-300">
+                  From Account
+                </dt>
                 <dd className="font-mono font-medium">
                   {receipt.transfer.source_account_number}
                 </dd>
               </div>
               <div>
-                <dt className="text-emerald-700">To Account</dt>
+                <dt className="text-emerald-700 dark:text-emerald-300">
+                  To Account
+                </dt>
                 <dd className="font-mono font-medium">
                   {receipt.transfer.destination_account_number}
                 </dd>
               </div>
               <div>
-                <dt className="text-emerald-700">Source Balance After</dt>
+                <dt className="text-emerald-700 dark:text-emerald-300">
+                  Source Balance After
+                </dt>
                 <dd className="font-semibold tabular-nums">
                   {formatUsd(receipt.transfer.source_balance_after)}
                 </dd>
               </div>
               <div>
-                <dt className="text-emerald-700">Completed At</dt>
+                <dt className="text-emerald-700 dark:text-emerald-300">
+                  Completed At
+                </dt>
                 <dd>{formatDateTime(receipt.transfer.created_at)}</dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-emerald-700">Idempotency-Key</dt>
+                <dt className="text-emerald-700 dark:text-emerald-300">
+                  Idempotency-Key
+                </dt>
                 <dd className="font-mono">{receipt.idempotency_key}</dd>
               </div>
             </dl>
@@ -250,13 +264,13 @@ export function TransferPage() {
         )}
 
         {loadingAccounts ? (
-          <div className="h-64 animate-pulse rounded-lg border border-slate-200 bg-white p-6" />
+          <div className="h-64 animate-pulse rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900" />
         ) : accounts.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
+          <div className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
             You need at least one bank account to initiate a transfer.{" "}
             <Link
               to="/dashboard"
-              className="font-medium text-slate-900 underline"
+              className="font-medium text-slate-900 underline dark:text-slate-100"
             >
               Go to Dashboard
             </Link>
@@ -265,7 +279,7 @@ export function TransferPage() {
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 shadow-sm"
+            className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
           >
             <ErrorBanner
               error={submitError}
@@ -273,7 +287,7 @@ export function TransferPage() {
             />
 
             {canRetry && idempotencyKey && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800/80 dark:bg-amber-950/50 dark:text-amber-200">
                 <div>
                   <p className="font-medium">
                     Safe Retry Available — reusing Idempotency-Key:
@@ -286,7 +300,7 @@ export function TransferPage() {
                   type="button"
                   onClick={handleRetrySameRequest}
                   disabled={submitting}
-                  className="rounded-md bg-amber-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-800 disabled:opacity-50"
+                  className="rounded-md bg-amber-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-800 disabled:opacity-50 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
                 >
                   {submitting ? "Retrying..." : "Retry Same Request"}
                 </button>
@@ -296,7 +310,7 @@ export function TransferPage() {
             <div>
               <label
                 htmlFor="transfer-source"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
                 Source Account
               </label>
@@ -304,7 +318,7 @@ export function TransferPage() {
                 id="transfer-source"
                 value={sourceAccountId}
                 onChange={(e) => handleSourceChange(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-slate-300 dark:focus:ring-slate-300"
               >
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
@@ -315,7 +329,7 @@ export function TransferPage() {
                 ))}
               </select>
               {selectedSource?.status === "frozen" && (
-                <p className="mt-1 text-xs text-rose-600">
+                <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                   Selected source account is currently frozen and cannot send
                   transfers.
                 </p>
@@ -323,7 +337,7 @@ export function TransferPage() {
             </div>
 
             <div>
-              <span className="block text-sm font-medium text-slate-700">
+              <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Destination Type
               </span>
               <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -332,8 +346,8 @@ export function TransferPage() {
                   onClick={() => handleDestinationModeChange("own")}
                   className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
                     destinationMode === "own"
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                      ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
+                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   }`}
                 >
                   My Other Account
@@ -343,8 +357,8 @@ export function TransferPage() {
                   onClick={() => handleDestinationModeChange("number")}
                   className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
                     destinationMode === "number"
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                      ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
+                      : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   }`}
                 >
                   By Account Number
@@ -356,12 +370,12 @@ export function TransferPage() {
               <div>
                 <label
                   htmlFor="transfer-dest-id"
-                  className="block text-sm font-medium text-slate-700"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   Destination Account
                 </label>
                 {otherOwnAccounts.length === 0 ? (
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     You only have one account. Switch to &ldquo;By Account
                     Number&rdquo; to transfer to another customer&apos;s
                     account.
@@ -374,7 +388,7 @@ export function TransferPage() {
                       setDestinationAccountId(e.target.value);
                       invalidateIdempotency();
                     }}
-                    className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                    className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-slate-300 dark:focus:ring-slate-300"
                   >
                     <option value="">Select destination account...</option>
                     {otherOwnAccounts.map((acc) => (
@@ -392,7 +406,7 @@ export function TransferPage() {
               <div>
                 <label
                   htmlFor="transfer-dest-number"
-                  className="block text-sm font-medium text-slate-700"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   Destination Account Number
                 </label>
@@ -405,7 +419,7 @@ export function TransferPage() {
                     invalidateIdempotency();
                   }}
                   placeholder="e.g., ACC-10000002"
-                  className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-300 dark:focus:ring-slate-300"
                 />
               </div>
             )}
@@ -414,12 +428,12 @@ export function TransferPage() {
               <div>
                 <label
                   htmlFor="transfer-amount"
-                  className="block text-sm font-medium text-slate-700"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   Amount (USD)
                 </label>
                 <div className="relative mt-1">
-                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500">
+                  <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-500 dark:text-slate-400">
                     $
                   </span>
                   <input
@@ -432,7 +446,7 @@ export function TransferPage() {
                       invalidateIdempotency();
                     }}
                     placeholder="0.00"
-                    className="block w-full rounded-md border border-slate-300 py-2 pl-7 pr-3 text-sm tabular-nums text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                    className="block w-full rounded-md border border-slate-300 bg-white py-2 pl-7 pr-3 text-sm tabular-nums text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-300 dark:focus:ring-slate-300"
                   />
                 </div>
               </div>
@@ -440,10 +454,12 @@ export function TransferPage() {
               <div>
                 <label
                   htmlFor="transfer-desc"
-                  className="block text-sm font-medium text-slate-700"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   Description{" "}
-                  <span className="font-normal text-slate-500">(optional)</span>
+                  <span className="font-normal text-slate-500 dark:text-slate-400">
+                    (optional)
+                  </span>
                 </label>
                 <input
                   id="transfer-desc"
@@ -455,25 +471,25 @@ export function TransferPage() {
                     invalidateIdempotency();
                   }}
                   placeholder="e.g., Monthly savings"
-                  className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-slate-300 dark:focus:ring-slate-300"
                 />
               </div>
             </div>
 
             {idempotencyKey && (
-              <div className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500">
+              <div className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
                 Active Idempotency-Key:{" "}
-                <span className="font-mono text-slate-700">
+                <span className="font-mono text-slate-700 dark:text-slate-200">
                   {idempotencyKey}
                 </span>
               </div>
             )}
 
-            <div className="flex justify-end border-t border-slate-200 pt-4">
+            <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-slate-800">
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
               >
                 {submitting ? "Sending Transfer..." : "Send Transfer"}
               </button>
